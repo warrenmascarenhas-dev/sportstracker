@@ -1,0 +1,128 @@
+// Runs the form actions against a real in-memory database. Only Next.js itself is stubbed.
+import { beforeAll, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({ user: null as any }));
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => { throw Object.assign(new Error("redirect"), { url }); },
+  notFound: () => { throw new Error("notFound"); },
+}));
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("@/lib/auth", () => ({
+  requireUser: async () => state.user, getUser: async () => state.user,
+  startSession: async () => {}, endSession: async () => {}, isLocalRequest: async () => true,
+}));
+
+import { getDb, one, q } from "@/lib/db";
+import { seed } from "@/server/seed";
+import * as teams from "@/features/teams/actions";
+import * as roster from "@/features/roster/actions";
+import * as schedule from "@/features/schedule/actions";
+import * as games from "@/features/games/actions";
+import { seasonTotals } from "@/features/stats";
+
+const form = (values: Record<string, string | string[]>) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(values)) for (const x of [v].flat()) f.append(k, x);
+  return f;
+};
+/** Runs an action and returns where it redirected, or "" if it simply finished. */
+const run = async (p: Promise<unknown>) => {
+  try { await p; return ""; } catch (e: any) { if (e.url === undefined) throw e; return decodeURIComponent(e.url); }
+};
+const become = async (email: string) => {
+  state.user = (await one("select * from users where email = $1", [email]))
+    ?? (await one("insert into users (email, display_name) values ($1,$1) returning *", [email]));
+};
+
+let team: string;
+beforeAll(async () => {
+  await seed(await getDb());
+  team = (await one("select id from team"))!.id;
+});
+
+describe("teams and invites", () => {
+  it("lets an Owner create a team, but not an Admin", async () => {
+    const values = { name: "Juniors", time_zone: "America/Toronto", season: "26-27", starts_on: "2026-08-01", ends_on: "2027-05-31", sport: "hockey" };
+    await become("admin@demo.test");
+    expect(await run(teams.createTeam(form(values)))).toContain("Only an Owner");
+    await become("owner@demo.test");
+    expect(await run(teams.createTeam(form(values)))).toContain("/settings?message=Team created");
+  });
+
+  it("works from invite to membership, once", async () => {
+    await become("admin@demo.test");
+    const url = await run(teams.createInvites(team, form({ emails: "new@demo.test, not-an-email", role: "coach" })));
+    const token = url.match(/new@demo\.test\|([\w-]+)/)![1];
+    await become("someoneelse@demo.test");
+    expect(await run(teams.acceptInvite(token))).toContain("isn't valid");
+    await become("new@demo.test");
+    expect(await run(teams.acceptInvite(token))).toBe(`/t/${team}`);
+    expect(await run(teams.acceptInvite(token))).toContain("isn't valid");
+  });
+
+  it("holds code users until approved", async () => {
+    const code = (await one("select join_code from team where id = $1", [team]))!.join_code;
+    await become("waiting@demo.test");
+    expect(await run(teams.requestJoin(code, form({ role: "parent", player_name: "Sam" })))).toContain("sent=1");
+    const m = (await one("select id, status from membership where user_id = $1", [state.user.id]))!;
+    expect(m.status).toBe("pending");
+    await become("admin@demo.test");
+    const player = (await one("select id from player where team_id = $1 limit 1", [team]))!.id;
+    await run(teams.saveMember(team, m.id, form({ intent: "save", role: "parent", player_id: player })));
+    expect((await one("select status from membership where id = $1", [m.id]))!.status).toBe("active");
+    await run(teams.saveMember(team, m.id, form({ intent: "remove" })));
+    expect((await one("select status from membership where id = $1", [m.id]))!.status).toBe("removed");
+  });
+});
+
+describe("roster, schedule and attendance", () => {
+  it("adds and imports players, refusing a taken number", async () => {
+    await become("owner@demo.test");
+    expect(await run(roster.addPlayer(team, form({ first_name: "New", last_name: "Kid", jersey_number: "9", position: "C", shoots: "" })))).toContain("already taken");
+    const r = await roster.importPlayers(team, [{ first_name: "New", last_name: "Kid", jersey_number: 55, position: "D", shoots: "L" }]);
+    expect(r).toEqual({ saved: 1, errors: [] });
+  });
+
+  it("creates a game event, then lets a parent answer only for their child", async () => {
+    await become("owner@demo.test");
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    const url = await run(schedule.saveEvent(team, null, form({ type: "game", date: tomorrow, start: "18:00", end: "19:30", opponent: "Owls", home_away: "away" })));
+    const eventId = url.match(/events\/([\w-]+)/)![1];
+    expect((await one("select title from event where id = $1", [eventId]))!.title).toBe("@ Owls");
+    expect(await run(schedule.saveEvent(team, eventId, form({ type: "game", date: tomorrow, start: "18:30", end: "20:00", opponent: "Owls" })))).toContain("Saved");
+
+    await become("parent@demo.test");
+    const [own, other] = await Promise.all(["Carter", "Stone"].map(async (n) => (await one("select id from player where last_name = $1 and team_id = $2", [n, team]))!.id));
+    expect(await run(schedule.answer(team, eventId, own, form({ answer: "yes", note: "Arriving late" })))).toBe("");
+    expect(await run(schedule.answer(team, eventId, other, form({ answer: "no" })))).toContain("only answer for your own");
+  });
+
+  it("lets a manager correct attendance after an event", async () => {
+    await become("admin@demo.test");
+    const e = (await one("select id from event where team_id = $1 and type = 'practice' and starts_at < now() limit 1", [team]))!.id;
+    const p = (await one("select id from player where team_id = $1 and last_name = 'Stone'", [team]))!.id;
+    await schedule.correctAttendance(team, e, p, "absent");
+    expect((await one("select actual from attendance where event_id = $1 and player_id = $2", [e, p]))!.actual).toBe("absent");
+  });
+});
+
+describe("running a game", () => {
+  it("goes from lineup to locked and updates season totals", async () => {
+    await become("coach@demo.test");
+    const game = (await one("select g.id from game g join event e on e.id = g.event_id where g.stage = 'scheduled' and g.team_id = $1 order by e.starts_at limit 1", [team]))!.id;
+    const players = await q("select p.id, r.position from roster_entry r join player p on p.id = r.player_id where p.team_id = $1 order by r.jersey_number", [team]);
+    const goalie = players.find((p) => p.position === "G")!.id;
+    const url = await run(games.saveSetup(team, game, form({ dressed: players.map((p) => p.id), goalie, intent: "start" })));
+    expect(url).toBe(`/t/${team}/games/${game}`);
+
+    await become("admin@demo.test");
+    const season = (await one("select id from season where team_id = $1", [team]))!.id;
+    const before = Object.values(await seasonTotals(season)).reduce((n, t) => n + t.games, 0);
+    await run(games.finishGame(team, game, form({})));
+    await run(games.lockGame(team, game));
+    expect((await one("select stage from game where id = $1", [game]))!.stage).toBe("locked");
+    expect(Object.values(await seasonTotals(season)).reduce((n, t) => n + t.games, 0)).toBeGreaterThan(before);
+    await games.addNote(team, game, form({ body: "Good game" }));
+    expect((await one("select body from game_note where game_id = $1", [game]))!.body).toBe("Good game");
+  });
+});

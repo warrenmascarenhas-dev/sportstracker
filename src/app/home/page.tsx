@@ -1,0 +1,36 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Flash, Shell, type Search } from "@/components/ui";
+import { playedGames, record, recordText } from "@/features/stats";
+import { requireUser } from "@/lib/auth";
+import { one, q } from "@/lib/db";
+import { fmtDateTime } from "@/lib/time";
+
+export default async function ClientHome({ searchParams }: { searchParams: Search }) {
+  const user = await requireUser("/home");
+  const { error } = await searchParams;
+  const teams = await q<{ id: string; name: string; sport: string; time_zone: string }>(
+    `select t.* from team t join client_owner c on c.client_id = t.client_id
+     where c.user_id = $1 and t.archived_at is null order by t.name`, [user.id]);
+  const owner = await one("select 1 from client_owner where user_id = $1", [user.id]);
+  if (!owner) redirect("/");
+  const cards = await Promise.all(teams.map(async (t) => {
+    const season = await one<{ id: string }>("select id from season where team_id = $1 order by (current_date between starts_on and ends_on) desc, starts_on desc limit 1", [t.id]);
+    const next = await one<{ title: string; starts_at: Date }>("select title, starts_at from event where team_id = $1 and status = 'scheduled' and ends_at > now() order by starts_at limit 1", [t.id]);
+    return { ...t, next, record: recordText(record(await playedGames(season!.id))) };
+  }));
+  return (
+    <Shell title="Client home" userName={user.display_name}>
+      <Flash error={error} />
+      {cards.map((t) => (
+        <div key={t.id} className="card space-y-2">
+          <h2><Link href={`/t/${t.id}`} className="link">{t.name}</Link></h2>
+          <p className="muted capitalize">{t.sport} · Record {t.record}</p>
+          {t.next && <p>Next: {t.next.title}, {fmtDateTime(t.next.starts_at, t.time_zone)}</p>}
+          <Link href={`/t/${t.id}/settings#stats`} className="btn btn-small">Manage team stats</Link>
+        </div>
+      ))}
+      <Link href="/teams/new" className="btn btn-primary w-full">Create a new team</Link>
+    </Shell>
+  );
+}

@@ -1,0 +1,50 @@
+# Client Home, teams and invites
+
+## Client Home (Owner only)
+
+- A card for each team: name, sport, current record, next event, and a link to its Team Page
+- **Manage team stats** on each card, opening that team's stat visibility settings
+- **Create a new team**
+
+## Create a team
+
+1. **Sport:** Hockey can be selected. Baseball, Soccer and Basketball are shown as "Coming soon" and disabled.
+2. **Team name**, time zone, and season name with start and end dates.
+3. **Invite people** (can be skipped): paste or upload email addresses, or generate an invite code.
+4. **Schedule** (can be skipped): paste a calendar link, or add events by hand later.
+
+The team exists after step 2. Leaving during step 3 or 4 loses nothing.
+
+## Invites
+
+**By email**
+- Paste a list or upload a CSV, and choose a role for the group.
+- Each address gets a personal link that works once and expires after 14 days.
+- The list shows each invite as sent, accepted or expired, with resend and cancel.
+- Duplicate and invalid addresses are flagged before sending.
+
+**By code**
+- One shareable code and link per team. It can be replaced or switched off.
+- Someone using it chooses Parent, Player or Contributor and says which player they are or are linked to.
+- They see nothing about the team until an Owner or Admin approves them.
+- A code can never grant Owner, Admin or Coach.
+
+**Linking parents and players**
+- A parent can be linked to several players, and a player to several parents.
+- A player doesn't need an account. Parents can do everything for them.
+
+## Team settings (Owner and Admin)
+
+- Team name, time zone, seasons
+- Members: approve, change roles, link to players, remove
+- Stat visibility
+- Schedule link: last update time, errors, refresh now
+- Archive team (Owner only)
+
+Removing a member removes their access at once, but keeps the stats and notes they entered.
+
+## Acceptance checks
+
+- An Admin can't create a team, even by opening the address directly.
+- Someone with an unapproved code sees only a "waiting for approval" page.
+- Turning off a stat removes it for a Parent on their next page load.

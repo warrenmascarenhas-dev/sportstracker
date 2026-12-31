@@ -1,0 +1,80 @@
+# Roster and stats
+
+## Roster page
+
+A sortable table of players for the chosen season (current by default). On phones, the name and number stay in place while stats scroll sideways.
+
+Columns: Position, Jersey Number, LH/RH, Goals, Assists, Total Points, Plus, Minus, Plus/Minus, Faceoff %, Attendance %.
+
+- Columns follow the [visibility settings](../product/permissions.md#stat-visibility).
+- Goalies appear in their own table: games, shots against, goals against, save %, attendance %. For members, this table follows the Goals setting, except attendance.
+- Filter by position; search by name or number.
+- Selecting a player opens their profile with season totals and a game-by-game list.
+
+**Player fields:** first name, last name, preferred name, jersey number, position (C, LW, RW, D, G), shoots or catches (L/R), optional photo, active or inactive. Two active players can't share a number in the same season.
+
+## Stat formulas
+
+Season totals include **locked games only**. A live game shows its own running totals.
+
+| Stat | Formula |
+|---|---|
+| Goals | Goals for where the player is the scorer |
+| Assists | Goals for where the player is the first or second assist |
+| Total Points | Goals + Assists |
+| Plus | Full-strength or shorthanded goals **for** while the player was on the ice |
+| Minus | Goals **against** while on the ice, unless our team was shorthanded |
+| Plus/Minus | Plus − Minus |
+| Faceoff % | Wins ÷ (Wins + Losses); draws ignored |
+| Attendance % | Events attended ÷ events counted |
+| Shots for / against | Shots entered + goals |
+| Save % | (Shots against − Goals against) ÷ Shots against, per goalie |
+
+Where a percentage has nothing to divide by, show "–", not 0%.
+
+### Goal type and plus/minus
+
+Goal type always describes **our** team's situation.
+
+| Goal | Our situation | Effect on our skaters on the ice |
+|---|---|---|
+| For | Full strength | +1 |
+| For | Powerplay | None |
+| For | Shorthanded | +1 |
+| Against | Full strength | −1 |
+| Against | Powerplay | −1 |
+| Against | Shorthanded | None |
+
+Goalies don't receive plus/minus. Shootout goals affect no player stats.
+
+### Attendance %
+
+**Counted:** events that have ended, weren't cancelled, and took place while the player was active on the roster.
+
+**Attended:** the Owner's or Admin's correction if there is one; otherwise a Yes answer. No, Maybe and no answer count as not attended.
+
+## Line stats (Owner, Admin, Coach)
+
+Forward lines and D pairs are shown in separate tables with goals for, goals against and difference.
+
+- A goal counts for a line when all three of its forwards were on the ice, and for a D pair when both were.
+- The same players count as the same line across games, in any order or position.
+- Totals can be filtered by goal type: all (default), full strength, powerplay, shorthanded.
+- Lines and pairs are set for each game; see [live game](live-game.md#1-set-up-the-game).
+
+## Roster import (Owner and Admin)
+
+| Source | How | Phase |
+|---|---|---|
+| CSV or Excel file | Match columns to fields | 1 |
+| Photo, PDF or Word document | An AI service reads the names and numbers | 5 |
+| Web link | Fetch the page, then read it the same way | 5 |
+
+Every import ends on a review screen. Nothing is saved until the user confirms. The screen highlights missing fields, duplicate numbers and likely matches with existing players, so re-importing updates players instead of duplicating them.
+
+## Acceptance checks
+
+- Goal for, full strength, five skaters selected: each gets +1, the scorer gets one goal, and shots for goes up by one.
+- Goal against while shorthanded: nobody gets a minus, and the goalie gets one shot and one goal against.
+- 6 wins, 4 losses and 2 draws gives 60%.
+- Correcting a locked game updates the affected season totals.

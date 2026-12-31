@@ -1,0 +1,45 @@
+"use client";
+
+import Link from "next/link";
+import { Momentum } from "../Momentum";
+import { fmtDateTime } from "@/lib/time";
+import { periodName } from "../types";
+import { useGame } from "./useGame";
+
+export function LiveGame({ gameId, userId, base }: { gameId: string; userId: string; base: string }) {
+  const { view, problem } = useGame(gameId, userId);
+  if (!view) return <p className="muted">{problem || "Loading…"}</p>;
+  const { game, summary } = view;
+  const stage = { scheduled: "Not started", live: `${periodName(summary.period)}${summary.inPeriod ? "" : " (break)"}`, ended: "Final, not yet locked", locked: "Final" }[game.stage];
+  const buttons = (["goals", "faceoffs", "shots"] as const).filter((s) => view.can[s]);
+  return (
+    <div className="space-y-4">
+      <div className="card text-center">
+        <p className="muted">{fmtDateTime(new Date(game.startsAt), game.timeZone)} · {game.homeAway === "home" ? "Home" : "Away"}{game.location && ` · ${game.location}`}</p>
+        <div className="my-2 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+          <span className="font-medium">{game.teamName}</span>
+          <span className="text-4xl font-semibold tabular-nums">{summary.score.us} – {summary.score.them}</span>
+          <span className="font-medium">{game.opponent}</span>
+        </div>
+        <p className="font-medium">{stage}{game.shootoutWinner && ` · Shootout won by ${game.shootoutWinner === "us" ? game.teamName : game.opponent}`}</p>
+        <p className="muted">Shots {summary.shots.us} – {summary.shots.them}</p>
+      </div>
+      {buttons.length > 0 && (
+        <div className="flex gap-2">
+          {buttons.map((s) => <Link key={s} href={`${base}/${s}`} prefetch={false} className="btn btn-primary flex-1">{{ goals: "Goal", shots: "Shot", faceoffs: "Faceoff" }[s]}</Link>)}
+        </div>
+      )}
+      {game.stage !== "scheduled" && <Momentum points={summary.momentum} />}
+      {summary.feed.length > 0 && (
+        <ul className="card divide-y divide-line">
+          {summary.feed.map((f) => (
+            <li key={f.id} className="py-2">
+              <span className="muted mr-2">P{f.period}</span><span className={f.text.startsWith("GOAL") ? "font-semibold" : ""}>{f.text}</span>
+              {f.sub && <div className="muted">{f.sub}</div>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
