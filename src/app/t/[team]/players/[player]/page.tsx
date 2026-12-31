@@ -41,7 +41,7 @@ export default async function Player({ params, searchParams }: { params: Promise
             <tbody>
               {games.map((g) => (
                 <tr key={g.id}>
-                  <td><Link className="link" href={`/t/${team}/games/${g.id}`}>{fmtDate(g.starts_at, ctx.team.time_zone)} {g.opponent}</Link></td>
+                  <td><Link className="link" href={`/t/${team}/games/${g.id}/roster`}>{fmtDate(g.starts_at, ctx.team.time_zone)} {g.opponent}</Link></td>
                   {row.goalie ? <><td>{v.has("goals") ? (g.stats.shotsAgainst ?? 0) : "–"}</td><td>{v.has("goals") ? (g.stats.goalsAgainst ?? 0) : "–"}</td></>
                     : <>{v.has("goals") && <td>{g.stats.goals ?? 0}</td>}{v.has("assists") && <td>{g.stats.assists ?? 0}</td>}{v.has("plusMinus") && <td>{(g.stats.plus ?? 0) - (g.stats.minus ?? 0)}</td>}</>}
                 </tr>

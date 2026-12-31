@@ -7,14 +7,14 @@ import type { RosterRow } from "./server";
 
 type Column = [key: keyof RosterRow["values"], label: string];
 
-export function RosterTable({ rows, columns, base }: { rows: RosterRow[]; columns: StatKey[]; base: string }) {
+export function RosterTable({ rows, columns, base, singleGame }: { rows: RosterRow[]; columns: StatKey[]; base: string; singleGame?: boolean }) {
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 }>({ key: "number", dir: 1 });
   const [search, setSearch] = useState("");
   const [position, setPosition] = useState("");
   const skaterColumns: Column[] = STATS.filter((s) => columns.includes(s.key)).map((s) => [s.key, s.short]);
   const goalieColumns: Column[] = [
     ...skaterColumns.filter(([k]) => k === "number" || k === "shoots"),
-    ...(columns.includes("goals") ? ([["games", "GP"], ["shotsAgainst", "SA"], ["goalsAgainst", "GA"], ["savePct", "SV%"]] as Column[]) : []),
+    ...(columns.includes("goals") ? ([...(singleGame ? [] : [["games", "GP"]]), ["shotsAgainst", "SA"], ["goalsAgainst", "GA"], ["savePct", "SV%"]] as Column[]) : []),
     ...skaterColumns.filter(([k]) => k === "attendancePct"),
   ];
   const shown = rows.filter((r) =>

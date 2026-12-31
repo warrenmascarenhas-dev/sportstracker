@@ -13,6 +13,15 @@ Columns: Position, Jersey Number, LH/RH, Goals, Assists, Total Points, Plus, Min
 
 **Player fields:** first name, last name, preferred name, jersey number, position (C, LW, RW, D, G), shoots or catches (L/R), optional photo, active or inactive. Two active players can't share a number in the same season.
 
+## Single-game roster view
+
+Selecting a finished game (from Games, recent results, a player's game list or game prep) opens a roster for that game only.
+
+- Lists the players who dressed or recorded a stat, including any who have since left the roster.
+- Same columns and visibility rules as the Roster page, without Attendance % and goalie games played.
+- Shows the date and final score, with links to the game summary and the season roster.
+- A game that has ended but isn't submitted says its stats aren't in the season totals yet.
+
 ## Stat formulas
 
 Season totals include **locked games only**. A live game shows its own running totals.

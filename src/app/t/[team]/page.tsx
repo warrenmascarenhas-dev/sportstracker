@@ -71,7 +71,7 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
       <section className="card space-y-1">
         <h2>Previous games</h2>
         {played.slice(0, 5).map((g) => (
-          <Link key={g.id} href={`${base}/games/${g.id}`} className="flex justify-between py-1">
+          <Link key={g.id} href={`${base}/games/${g.id}/roster`} className="flex justify-between py-1">
             <span>{fmtDate(g.starts_at, tz)} {g.home_away === "home" ? "vs" : "@"} {g.opponent}</span>
             <span className="font-medium tabular-nums">{g.result} {g.score.us}–{g.score.them}</span>
           </Link>

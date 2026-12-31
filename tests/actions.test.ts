@@ -18,7 +18,10 @@ import * as teams from "@/features/teams/actions";
 import * as roster from "@/features/roster/actions";
 import * as schedule from "@/features/schedule/actions";
 import * as games from "@/features/games/actions";
+import { gameRosterRows, rosterRows } from "@/features/roster/server";
+import { loadGame } from "@/features/games/server";
 import { seasonTotals } from "@/features/stats";
+import { loadAccess } from "@/lib/context";
 
 const form = (values: Record<string, string | string[]>) => {
   const f = new FormData();
@@ -131,5 +134,26 @@ describe("running a game", () => {
     expect((await one("select stage from game where id = $1", [game]))!.stage).toBe("locked");
     expect(Object.values(await seasonTotals(season)).reduce((n, t) => n + t.games, 0)).toBeGreaterThan(before);
     expect((await one("select body from game_note where game_id = $1", [game]))!.body).toBe("Good game");
+  });
+
+  it("shows one game's stats on their own, leaving out hidden stats", async () => {
+    const game = (await one("select g.id from game g join event e on e.id = g.event_id where g.stage = 'locked' and g.team_id = $1 order by e.starts_at limit 1", [team]))!.id;
+    const stored = await q("select player_id, stats from player_game_stats where game_id = $1", [game]);
+    const view = async (email: string) => {
+      await become(email);
+      return gameRosterRows((await loadAccess(state.user, team))!, (await loadGame(game, team))!);
+    };
+
+    const rows = await view("admin@demo.test");
+    expect(rows.map((r) => r.id).sort()).toEqual(stored.map((s) => s.player_id).sort());
+    for (const r of rows.filter((x) => !x.goalie)) {
+      expect(r.values.goals).toBe(stored.find((s) => s.player_id === r.id)!.stats.goals);
+      expect(r.values.attendancePct).toBeUndefined();
+    }
+    const season = await rosterRows((await loadAccess(state.user, team))!);
+    const goals = (list: typeof rows) => list.reduce((n, r) => n + Number(r.values.goals ?? 0), 0);
+    expect(goals(rows)).toBeLessThan(goals(season));
+
+    for (const r of await view("parent@demo.test")) expect(r.values.plusMinus).toBeUndefined();
   });
 });

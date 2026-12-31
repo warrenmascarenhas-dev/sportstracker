@@ -42,6 +42,7 @@ export default async function GamePage({ params, searchParams }: { params: Promi
       )}
       <div className="flex flex-wrap gap-2">
         {can(ctx.roles, "game.setup") && (game.stage === "scheduled" || game.stage === "live") && <Link className="btn flex-1" href={`${base}/setup`}>{game.stage === "scheduled" ? "Lineup and start" : "Lineup"}</Link>}
+        {(game.stage === "ended" || game.stage === "locked") && <Link className="btn flex-1" href={`${base}/roster`}>Player stats</Link>}
         {can(ctx.roles, "game.dashboard") && <Link className="btn flex-1" href={`${base}/dashboard`}>Dashboard</Link>}
         {can(ctx.roles, "game.notes") && <Link className="btn flex-1" href={`${base}/notes`}>Game notes</Link>}
       </div>

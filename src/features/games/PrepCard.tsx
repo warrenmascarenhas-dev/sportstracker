@@ -10,7 +10,7 @@ export function Prep({ prep, base, tz }: { prep: NonNullable<Awaited<ReturnType<
       {prep.last && (
         <div>
           <p>Season record against them: <b>{prep.record}</b></p>
-          <p>Last game: <Link className="link" href={`${base}/games/${prep.last.id}`}>{fmtDate(prep.last.at, tz)}, {prep.last.result} {prep.last.score.us}–{prep.last.score.them}</Link></p>
+          <p>Last game: <Link className="link" href={`${base}/games/${prep.last.id}/roster`}>{fmtDate(prep.last.at, tz)}, {prep.last.result} {prep.last.score.us}–{prep.last.score.them}</Link></p>
           {prep.last.scorers.length > 0 && <p className="muted">Scorers: {prep.last.scorers.join(", ")}</p>}
         </div>
       )}
