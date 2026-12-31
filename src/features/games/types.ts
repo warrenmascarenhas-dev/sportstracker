@@ -4,8 +4,8 @@ import type { GameEvent, Lineup } from "@/sports/hockey/stats";
 
 export type Op =
   | { op: "add"; event: GameEvent; reason?: string }
-  | { op: "void"; id: string; reason?: string }
-  | { op: "edit"; id: string; baseVersion: number; players: GameEvent["players"]; strength: GameEvent["strength"]; reason?: string };
+  | { op: "void"; id: string; at?: number; reason?: string }
+  | { op: "edit"; id: string; baseVersion: number; players: GameEvent["players"]; strength: GameEvent["strength"]; at?: number; reason?: string };
 
 export interface OpResult { status: "ok" | "rejected" | "held"; reason?: string }
 
@@ -27,7 +27,7 @@ export interface GameView {
   players: ViewPlayer[];
   summary: {
     score: { us: number; them: number }; shots: { us: number; them: number };
-    period: number; inPeriod: boolean; overtime: boolean;
+    period: number; overtime: boolean;
     feed: FeedItem[]; momentum: { t: number; v: number }[];
   };
 }

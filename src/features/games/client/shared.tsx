@@ -33,8 +33,15 @@ export function TrackerShell({ game, stat, base, children }: { game: GameHook; s
   const { view, waiting, rejected, dismiss, problem, stats } = game;
   const ready = useOfflineReady(!!view);
   if (!view) return <p className="muted">{problem || "Loading…"}</p>;
-  if (!view.can[stat])
-    return <p className="card">You can't record {stat} for this game{view.game.stage === "scheduled" ? " until tracking starts" : ""}.</p>;
+  if (!view.can[stat]) {
+    const closed = view.game.stage === "ended" || view.game.stage === "locked";
+    return (
+      <p className="card">
+        {closed ? "The game has ended. Tracking is closed." : `You can't record ${stat} for this game${view.game.stage === "scheduled" ? " until tracking starts" : ""}.`}
+        {waiting > 0 && ` ${waiting} earlier entries are still waiting to send.`} <Link className="link" href={base}>Game page</Link>
+      </p>
+    );
+  }
   return (
     <div className="space-y-4">
       <div className="flex gap-2">
@@ -46,7 +53,7 @@ export function TrackerShell({ game, stat, base, children }: { game: GameHook; s
       <div className="card flex items-center justify-between">
         <div>
           <div className="text-2xl font-semibold tabular-nums">{stats.score.us} – {stats.score.them}</div>
-          <div className="muted">vs {view.game.opponent} · {periodName(stats.period)}{stats.inPeriod ? "" : " (break)"}</div>
+          <div className="muted">vs {view.game.opponent} · {view.game.stage === "live" ? periodName(stats.period) : "Game ended"}</div>
         </div>
         <div className="text-right text-sm" role="status">
           <div className={waiting || rejected.length ? "text-amber-600" : "text-green-600"}>
@@ -71,10 +78,10 @@ export function TrackerShell({ game, stat, base, children }: { game: GameHook; s
 export function useCorrection(view: GameView | null) {
   const [reason, setReason] = useState("");
   const [period, setPeriod] = useState(1);
-  const locked = view?.game.stage === "locked";
+  const locked = view?.game.stage === "ended" || view?.game.stage === "locked";
   const field = locked ? (
     <div className="card space-y-2">
-      <p className="font-medium">This game is locked. You're making a correction.</p>
+      <p className="font-medium">This game has ended. You're making a correction.</p>
       <label className="label">Reason<input className="input" value={reason} onChange={(e) => setReason(e.target.value)} /></label>
       <label className="label">Period
         <select className="input" value={period} onChange={(e) => setPeriod(Number(e.target.value))}>

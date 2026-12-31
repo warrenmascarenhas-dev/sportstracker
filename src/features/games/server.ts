@@ -8,7 +8,7 @@ import { pageStat, periodName, type GameView, type Op, type OpResult, type ViewP
 export interface Game {
   id: string; event_id: string; team_id: string; opponent_id: string; opponent: string; season_id: string;
   stage: GameView["game"]["stage"]; home_away: "home" | "away"; lineup: Lineup | null;
-  shootout_winner: "us" | "them" | null; starts_at: Date; location: string; event_status: string;
+  shootout_winner: "us" | "them" | null; ended_at: Date | null; starts_at: Date; location: string; event_status: string;
 }
 
 export const GAME_SELECT = `select g.*, o.name as opponent, e.starts_at, e.location, e.season_id, e.status as event_status
@@ -52,7 +52,9 @@ export async function gameState(ctx: TeamContext, game: Game): Promise<GameView>
   const stats = computeGame(events, game.lineup, goalieSet(players));
   const staff = can(ctx.roles, "stats.seeAll");
   const open = game.stage !== "scheduled";
-  const may = (s: TrackStat) => open && canRecord(ctx.roles, assigned, s) && (game.stage !== "locked" || can(ctx.roles, "game.lock"));
+  // After the game ends only an Owner or Admin can correct the stats.
+  const closed = game.stage === "ended" || game.stage === "locked";
+  const may = (s: TrackStat) => open && canRecord(ctx.roles, assigned, s) && (!closed || can(ctx.roles, "game.lock"));
   const tracks = canRecord(ctx.roles, assigned, "goals") || canRecord(ctx.roles, assigned, "shots") || canRecord(ctx.roles, assigned, "faceoffs");
   const level = staff ? "staff" : tracks ? "tracker" : "follower";
 
@@ -74,7 +76,7 @@ export async function gameState(ctx: TeamContext, game: Game): Promise<GameView>
     return [{ ...base, text: `GOAL! ${by("scorer")[0] ?? "Unknown scorer"}${type}`, sub: assists.length ? `Assists: ${assists.join(", ")}` : undefined }];
   });
   if (game.stage === "ended" || game.stage === "locked")
-    feed.push({ id: "end", at: (feed.at(-1)?.at ?? 0) + 1, period: stats.period, text: "Game ended" });
+    feed.push({ id: "end", at: (feed.at(-1)?.at ?? 0) + 1, period: Math.max(1, stats.period - 1), text: "Game ended" });
 
   // Strip what each person mustn't receive (docs/technical/live-sync.md, "Two live feeds").
   let visibleEvents: GameEvent[] = [];
@@ -99,7 +101,7 @@ export async function gameState(ctx: TeamContext, game: Game): Promise<GameView>
     lineup: level === "follower" ? null : game.lineup,
     players: level === "follower" ? [] : players,
     summary: {
-      score: stats.score, shots: stats.shots, period: stats.period, inPeriod: stats.inPeriod, overtime: stats.overtime,
+      score: stats.score, shots: stats.shots, period: stats.period, overtime: stats.overtime,
       feed: feed.reverse(), momentum: momentum(events, Date.now()),
     },
   };
@@ -119,6 +121,7 @@ const eventSchema = z.object({
     location: z.enum(["center", "dz-L", "dz-R", "oz-L", "oz-R", "nzd-L", "nzd-R", "nzo-L", "nzo-R"]).nullish(),
     outcome: z.enum(["win", "loss", "draw"]).optional(),
     minutes: z.number().int().min(1).max(30).optional(),
+    period: z.number().int().min(1).max(10).optional(),
     noPowerplay: z.boolean().optional(),
     goalieId: z.string().uuid().nullish(),
   }),
@@ -129,11 +132,11 @@ const eventSchema = z.object({
 });
 const opSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("add"), event: eventSchema, reason: z.string().max(300).optional() }),
-  z.object({ op: z.literal("void"), id: z.string().uuid(), reason: z.string().max(300).optional() }),
+  z.object({ op: z.literal("void"), id: z.string().uuid(), at: z.number().int().optional(), reason: z.string().max(300).optional() }),
   z.object({
     op: z.literal("edit"), id: z.string().uuid(), baseVersion: z.number().int(),
     players: z.array(playerRef).max(20), strength: z.enum(["full", "powerplay", "shorthanded"]).nullable(),
-    reason: z.string().max(300).optional(),
+    at: z.number().int().optional(), reason: z.string().max(300).optional(),
   }),
 ]);
 export const opsSchema = z.object({ ops: z.array(z.unknown()).max(500) });
@@ -162,8 +165,13 @@ async function applyOne(ctx: TeamContext, game: Game, op: Op): Promise<OpResult>
   const manager = can(ctx.roles, "game.lock");
   const locked = game.stage === "locked";
   if (game.stage === "scheduled") return reject("Tracking hasn't started for this game.");
+  const correcting = manager && !!op.reason?.trim();
+  // Entries made before the game ended still count when they arrive late, for example from a phone that was offline.
+  const madeInTime = (at?: number) => at != null && game.ended_at != null && at <= game.ended_at.getTime();
+  const tooLate = (at?: number) => game.stage === "ended" && !madeInTime(at) && !correcting;
+  const closedMessage = "The game has ended. Tracking is closed.";
   const log = async (action: string, details: object) => {
-    if (locked)
+    if (locked || (game.stage === "ended" && op.reason))
       await q("insert into change_log (team_id, game_id, user_id, action, reason, details) values ($1,$2,$3,$4,$5,$6)",
         [game.team_id, game.id, ctx.user.id, action, op.reason ?? "", details]);
   };
@@ -173,6 +181,7 @@ async function applyOne(ctx: TeamContext, game: Game, op: Op): Promise<OpResult>
     const existing = await one<{ game_id: string }>("select game_id from game_event where id = $1", [e.id]);
     if (existing) return existing.game_id === game.id ? { status: "ok" } : reject("Duplicate id.");
     if (!canRecord(ctx.roles, assigned, pageStat[e.type])) return reject(`You aren't assigned to track ${pageStat[e.type]}.`);
+    if (tooLate(e.occurredAt)) return reject(closedMessage);
     if ((e.type === "goal" || e.type === "shot" || e.type === "penalty") && !e.side) return reject("Choose a team.");
     if (e.type === "faceoff" && (!e.details.outcome || !e.players.some((p) => p.role === "faceoff")))
       return reject("A faceoff needs a player and an outcome.");
@@ -182,13 +191,12 @@ async function applyOne(ctx: TeamContext, game: Game, op: Op): Promise<OpResult>
       if (found.length !== ids.length) return reject("That player isn't on this team.");
     }
     // Two trackers ending the same period: the second is ignored.
-    if (e.type === "period_start" || e.type === "period_end") {
-      const stats = computeGame(await loadEvents(game.id), null);
-      if (e.type === "period_start" && stats.inPeriod) return { status: "ok" };
-      if (e.type === "period_end" && !stats.inPeriod) return { status: "ok" };
+    if (e.type === "period_end" && e.details.period) {
+      const ended = (await loadEvents(game.id)).filter((x) => x.type === "period_end").length;
+      if (ended >= e.details.period) return { status: "ok" };
     }
     // After locking, only a correction with a reason changes official stats. Anything else waits.
-    const held = locked && !(manager && op.reason?.trim());
+    const held = locked && !correcting;
     const occurred = Math.min(e.occurredAt, Date.now() + 60_000);
     await q(
       `insert into game_event (id, game_id, team_id, type, side, strength, players, details, occurred_at, recorded_by,
@@ -206,7 +214,8 @@ async function applyOne(ctx: TeamContext, game: Game, op: Op): Promise<OpResult>
   if (!row) return reject("That entry no longer exists.");
   if (!canRecord(ctx.roles, assigned, pageStat[row.type as GameEvent["type"]]))
     return reject(`You aren't assigned to track ${pageStat[row.type as GameEvent["type"]]}.`);
-  if (locked && !(manager && op.reason?.trim())) return reject("The game is locked. Corrections need a reason.");
+  if (locked && !correcting) return reject("The game is locked. Corrections need a reason.");
+  if (tooLate(op.at)) return reject(closedMessage);
 
   if (op.op === "void") {
     if (row.recorded_by !== ctx.user.id && !manager) return reject("You can only undo your own entries.");

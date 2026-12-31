@@ -58,6 +58,15 @@ describe("stats engine", () => {
     }
   });
 
+  it("moves to the next period when one ends, and only counts a fourth as overtime", () => {
+    const end = (at: number) => ev("period_end", at);
+    const three = [ev("period_start", 0), end(10), ev("shot", 15, { side: "us" }), end(20), end(30)];
+    const s = computeGame(three, lineup, goalies);
+    expect(s.periods[2].shotsUs).toBe(1);
+    expect(s).toMatchObject({ period: 4, overtime: false });
+    expect(computeGame([...three, end(40)], lineup, goalies).overtime).toBe(true);
+  });
+
   it("ignores undone entries", () => {
     const s = computeGame([ev("goal", 10, { side: "us", strength: "full", players: onIce("a"), voided: true })], lineup, goalies);
     expect(s.score.us).toBe(0);

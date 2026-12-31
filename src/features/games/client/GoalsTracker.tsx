@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { finishGame } from "../actions";
 import type { GameEvent, Side, Strength } from "@/sports/hockey/stats";
-import { periodName } from "../types";
+import { PeriodControls } from "./PeriodControls";
 import { TrackerShell, Toggle, lastMine, playerLabel, useCorrection } from "./shared";
 import { useGame } from "./useGame";
 
@@ -78,25 +77,7 @@ export function GoalsTracker({ gameId, userId, teamId, base }: { gameId: string;
             <button className="btn h-24 text-xl" disabled={!correction.ready} onClick={() => setDraft(blank("them"))}>Goal against</button>
           </div>
           <button className="btn w-full" disabled={!correction.ready} onClick={() => setPenalty({ side: "them", minutes: 2, player: "", noPowerplay: false })}>Penalty</button>
-          {view.game.stage === "live" && (
-            <div className="card space-y-2">
-              <p className="font-medium">{periodName(stats.period)} {stats.inPeriod ? "in progress" : "finished"}</p>
-              {stats.inPeriod
-                ? <button className="btn w-full" onClick={() => add({ type: "period_end" })}>End {periodName(stats.period).toLowerCase()}</button>
-                : <button className="btn w-full" onClick={() => add({ type: "period_start" })}>Start {periodName(stats.period + 1).toLowerCase()}</button>}
-              {stats.period >= 3 && (
-                <form action={finishGame.bind(null, teamId, gameId)} className="space-y-2"
-                  onSubmit={(e) => { if (game.waiting) { e.preventDefault(); alert("Wait until all entries are sent."); } else if (!confirm("End the game?")) e.preventDefault(); }}>
-                  {stats.score.us === stats.score.them && (
-                    <label className="label">Shootout winner
-                      <select name="shootout" className="input"><option value="">No shootout (tie)</option><option value="us">Us</option><option value="them">{view.game.opponent}</option></select>
-                    </label>
-                  )}
-                  <button className="btn w-full">End game</button>
-                </form>
-              )}
-            </div>
-          )}
+          <PeriodControls game={game} teamId={teamId} gameId={gameId} />
           <button className="btn w-full" disabled={!last || !correction.ready}
             onClick={() => last && push({ op: "void", id: last.id, reason: correction.reason })}>
             Undo my last entry{last ? ` (${last.type.replace("_", " ")})` : ""}

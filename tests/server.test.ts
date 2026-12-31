@@ -71,6 +71,26 @@ describe("recording a game", () => {
     expect((await gameState(as.coach, game)).events.flatMap((e) => e.players).length).toBeGreaterThan(0);
   });
 
+  it("counts a period once, however many trackers end it", async () => {
+    const end = () => add("period_end", { details: { period: 1 } });
+    await applyOps(as.admin, gameId, [end()]);
+    await applyOps(as.owner, gameId, [end()]);
+    expect((await loadEvents(gameId)).filter((e) => e.type === "period_end").length).toBe(1);
+  });
+
+  it("closes tracking when the game ends, but keeps entries made before it", async () => {
+    await q("update game set stage = 'ended', ended_at = now() where id = $1", [gameId]);
+    const earlier = { occurredAt: Date.now() - 60_000 };
+    const later = () => add("shot", { occurredAt: Date.now() + 30_000 });
+    expect((await applyOps(as.volunteer, gameId, [later()]))[0].status).toBe("rejected");
+    expect((await applyOps(as.admin, gameId, [later()]))[0].status).toBe("rejected");
+    expect((await applyOps(as.volunteer, gameId, [add("shot", earlier)]))[0].status).toBe("ok");
+    expect((await applyOps(as.admin, gameId, [{ ...later(), reason: "missed one" }]))[0].status).toBe("ok");
+    expect((await gameState(as.volunteer, (await loadGame(gameId))!)).can.shots).toBe(false);
+    await q("update game set stage = 'live', ended_at = null where id = $1", [gameId]);
+    await q("delete from change_log where game_id = $1", [gameId]);
+  });
+
   it("holds late entries after locking unless they are a correction with a reason", async () => {
     await q("update game set stage = 'locked' where id = $1", [gameId]);
     const total = (await loadEvents(gameId)).length;

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Flash, type Search } from "@/components/ui";
 import { saveSetup } from "@/features/games/actions";
+import { LineupFields } from "@/features/games/LineupFields";
 import { GAME_SELECT, goalieSet, loadGame, rosterPlayers, type Game } from "@/features/games/server";
 import { requireTeam } from "@/lib/context";
 import { one, q } from "@/lib/db";
@@ -25,12 +26,6 @@ export default async function Setup({ params, searchParams }: { params: Promise<
   const assigned = await q<{ stat: string; user_id: string }>("select stat, user_id from tracker_assignment where game_id = $1", [gameId]);
   const skaters = players.filter((p) => !goalies.has(p.id));
   const canStart = game.stage === "scheduled" && game.event_status === "scheduled" && dayKey(new Date(), tz) >= dayKey(game.starts_at, tz);
-  const slot = (name: string, value: string | undefined, label: string) => (
-    <select key={name} name={name} defaultValue={value ?? ""} aria-label={label} className="input">
-      <option value="">–</option>
-      {skaters.map((p) => <option key={p.id} value={p.id}>#{p.number} {p.name} ({p.position})</option>)}
-    </select>
-  );
   return (
     <>
       <h1>Lineup: vs {game.opponent}</h1>
@@ -50,17 +45,8 @@ export default async function Setup({ params, searchParams }: { params: Promise<
             ))}
           </div>
         </fieldset>
-        <div className="card space-y-2">
-          <h2>Forward lines</h2>
-          {[0, 1, 2, 3].map((n) => (
-            <div key={n}><span className="muted">Line {n + 1}</span><div className="grid grid-cols-3 gap-2">{[0, 1, 2].map((i) => slot(`line${n}-${i}`, lineup?.lines[n]?.[i], `Line ${n + 1}, forward ${i + 1}`))}</div></div>
-          ))}
-          <h2>Defense pairs</h2>
-          {[0, 1, 2].map((n) => (
-            <div key={n}><span className="muted">Pair {n + 1}</span><div className="grid grid-cols-2 gap-2">{[0, 1].map((i) => slot(`pair${n}-${i}`, lineup?.pairs[n]?.[i], `Pair ${n + 1}, defender ${i + 1}`))}</div></div>
-          ))}
-          <p className="muted">Incomplete lines are allowed. Anyone not placed appears under "Other".</p>
-        </div>
+        <LineupFields lines={lineup?.lines ?? []} pairs={lineup?.pairs ?? []}
+          skaters={skaters.map((p) => ({ id: p.id, label: `#${p.number} ${p.name} (${p.position})` }))} />
         {can(ctx.roles, "game.assign") && (
           <div className="card space-y-2">
             <h2>Trackers</h2>

@@ -118,11 +118,18 @@ describe("running a game", () => {
     await become("admin@demo.test");
     const season = (await one("select id from season where team_id = $1", [team]))!.id;
     const before = Object.values(await seasonTotals(season)).reduce((n, t) => n + t.games, 0);
-    await run(games.finishGame(team, game, form({})));
-    await run(games.lockGame(team, game));
+    expect(await run(games.finishGame(team, game, form({ period: "3" })))).toBe(`/t/${team}/games/${game}/notes`);
+    expect(await run(games.saveSetup(team, game, form({ dressed: [] })))).toContain("lineup is locked");
+
+    // A coach can write notes but not close the game.
+    await become("coach@demo.test");
+    await run(games.addNote(team, game, form({ intent: "close" })));
+    expect((await one("select stage from game where id = $1", [game]))!.stage).toBe("ended");
+
+    await become("admin@demo.test");
+    expect(await run(games.addNote(team, game, form({ body: "Good game", intent: "close" })))).toBe(`/t/${team}/games/${game}`);
     expect((await one("select stage from game where id = $1", [game]))!.stage).toBe("locked");
     expect(Object.values(await seasonTotals(season)).reduce((n, t) => n + t.games, 0)).toBeGreaterThan(before);
-    await games.addNote(team, game, form({ body: "Good game" }));
     expect((await one("select body from game_note where game_id = $1", [game]))!.body).toBe("Good game");
   });
 });

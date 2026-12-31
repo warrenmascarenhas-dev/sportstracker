@@ -8,8 +8,8 @@
 |---|---|
 | Scheduled | From the calendar. Lineup can be prepared at any time. |
 | Live | Trackers can enter stats. Everyone can follow. |
-| Ended | The final period is over. Trackers can still finish entries; Owner and Admin can correct them. |
-| Locked | Stats are official and count towards season totals. Only Owner and Admin can make corrections. |
+| Ended | **Game ended** was pressed. Goals, shots, faceoffs and the lineup are locked. Game notes stay open. Owner and Admin can still correct stats, with a reason. |
+| Locked | **Submit and close** was pressed. Stats are official and on the roster. Only Owner and Admin can make corrections. |
 
 ## 1. Set up the game
 
@@ -39,7 +39,16 @@ The chart moves towards the team with more recent shots, including goals. Each s
 
 ## 3. Track goals
 
-This page also controls the game: start and end each period, then **End game** or **Overtime** after the third. If overtime ends level, choose Tie or record the shootout winner.
+This page also controls the game, as does the game page. The period button changes as the game goes on. Ending a period moves straight on to the next.
+
+| Playing | Button shown |
+|---|---|
+| Period 1 | **Period 1 end** |
+| Period 2 | **Period 2 end** |
+| Period 3 | **Game ended** or **OT** |
+| Overtime | **Game ended** |
+
+If the game ends level, choose Tie or record the shootout winner.
 
 **Goal for**
 1. Select the scorer. "Unknown" is available, for example for an own goal.
@@ -98,9 +107,9 @@ Owner, Admin and Coach. Each tile opens the details behind it.
 | Faceoffs | By player, line, zone and outcome |
 | Lines and D pairs | Goals for and against in this game |
 
-## 8. Lock the game
+## 8. Submit and close
 
-Owner or Admin reviews a checklist before locking: goals missing details, missing goalie, and entries that arrived late. They can lock anyway.
+After **Game ended**, Owner or Admin uses **Submit and close** on Game notes. It saves any note, adds the stats to the roster and finishes the game. It warns about goals still missing details.
 
 After locking, corrections need a short reason and are kept in a change history. A correction recalculates season totals.
 

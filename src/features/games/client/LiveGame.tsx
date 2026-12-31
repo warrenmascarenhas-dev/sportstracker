@@ -4,14 +4,18 @@ import Link from "next/link";
 import { Momentum } from "../Momentum";
 import { fmtDateTime } from "@/lib/time";
 import { periodName } from "../types";
+import { PeriodControls } from "./PeriodControls";
 import { useGame } from "./useGame";
 
 export function LiveGame({ gameId, userId, base }: { gameId: string; userId: string; base: string }) {
-  const { view, problem } = useGame(gameId, userId);
+  const tracker = useGame(gameId, userId);
+  const { view, problem } = tracker;
   if (!view) return <p className="muted">{problem || "Loading…"}</p>;
   const { game, summary } = view;
-  const stage = { scheduled: "Not started", live: `${periodName(summary.period)}${summary.inPeriod ? "" : " (break)"}`, ended: "Final, not yet locked", locked: "Final" }[game.stage];
-  const buttons = (["goals", "faceoffs", "shots"] as const).filter((s) => view.can[s]);
+  const stage = { scheduled: "Not started", live: periodName(summary.period), ended: "Game ended, not yet submitted", locked: "Final" }[game.stage];
+  const allowed = (["goals", "faceoffs", "shots"] as const).filter((s) => view.can[s]);
+  const closed = game.stage === "ended" || game.stage === "locked";
+  const buttons = closed ? [] : allowed;
   return (
     <div className="space-y-4">
       <div className="card text-center">
@@ -29,6 +33,8 @@ export function LiveGame({ gameId, userId, base }: { gameId: string; userId: str
           {buttons.map((s) => <Link key={s} href={`${base}/${s}`} prefetch={false} className="btn btn-primary flex-1">{{ goals: "Goal", shots: "Shot", faceoffs: "Faceoff" }[s]}</Link>)}
         </div>
       )}
+      <PeriodControls game={tracker} teamId={game.teamId} gameId={gameId} />
+      {closed && allowed.length > 0 && <Link href={`${base}/goals`} prefetch={false} className="link block text-sm">Correct stats (needs a reason)</Link>}
       {game.stage !== "scheduled" && <Momentum points={summary.momentum} />}
       {summary.feed.length > 0 && (
         <ul className="card divide-y divide-line">

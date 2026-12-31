@@ -27,6 +27,9 @@ The product notes left some gaps and contained a few conflicts. This page record
 | 19 | Undo with several trackers | "Most recent stat" is ambiguous | Undoes the most recent entry *you* made on that page |
 | 20 | Shootouts | Not mentioned | Record the winner only; no player stats |
 | 21 | Default visibility | Not stated | Plus/minus, faceoff % and attendance % start hidden from members |
+| 22 | Ending periods (**confirmed**) | No separate "start period" step wanted | Period 1 end, Period 2 end, then Game ended or OT |
+| 23 | After Game ended (**confirmed**) | What stays open | Only Game notes, with Submit and close to finish |
+| 24 | Who closes, and mistakes | Not stated | Owner or Admin submits; they can still correct stats with a reason |
 
 ## Open questions
 

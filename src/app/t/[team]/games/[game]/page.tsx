@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Flash, type Search } from "@/components/ui";
-import { lockGame, reviewHeld } from "@/features/games/actions";
+import { reviewHeld } from "@/features/games/actions";
 import { LiveGame } from "@/features/games/client/LiveGame";
 import { goalieSet, loadEvents, loadGame, rosterPlayers } from "@/features/games/server";
 import { periodName } from "@/features/games/types";
@@ -23,7 +23,6 @@ export default async function GamePage({ params, searchParams }: { params: Promi
     "select e.id, e.type, e.side, u.display_name as who from game_event e join users u on u.id = e.recorded_by where e.game_id = $1 and e.held", [gameId]) : [];
   const log = locker ? await q<{ action: string; reason: string; who: string; created_at: Date }>(
     "select l.action, l.reason, u.display_name as who, l.created_at from change_log l join users u on u.id = l.user_id where l.game_id = $1 order by l.created_at desc", [gameId]) : [];
-  const incomplete = stats.events.filter((e) => e.type === "goal" && e.needsDetails).length;
   const periods = Object.entries(stats.periods);
   return (
     <>
@@ -42,17 +41,16 @@ export default async function GamePage({ params, searchParams }: { params: Promi
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        {can(ctx.roles, "game.setup") && game.stage !== "locked" && <Link className="btn flex-1" href={`${base}/setup`}>{game.stage === "scheduled" ? "Lineup and start" : "Lineup"}</Link>}
+        {can(ctx.roles, "game.setup") && (game.stage === "scheduled" || game.stage === "live") && <Link className="btn flex-1" href={`${base}/setup`}>{game.stage === "scheduled" ? "Lineup and start" : "Lineup"}</Link>}
         {can(ctx.roles, "game.dashboard") && <Link className="btn flex-1" href={`${base}/dashboard`}>Dashboard</Link>}
         {can(ctx.roles, "game.notes") && <Link className="btn flex-1" href={`${base}/notes`}>Game notes</Link>}
       </div>
-      {locker && game.stage === "ended" && (
-        <form action={lockGame.bind(null, team, gameId)} className="card space-y-2">
-          <h2>Lock the game</h2>
-          <p>{incomplete ? `${incomplete} goal(s) still need details.` : "All goals have details."} {game.lineup?.dressed.length ? "" : "No lineup was set."}</p>
-          <p className="muted">Locking adds these stats to season totals. Corrections afterwards need a reason.</p>
-          <button className="btn btn-primary w-full">Lock the game</button>
-        </form>
+      {game.stage === "ended" && can(ctx.roles, "game.notes") && (
+        <div className="card space-y-2">
+          <h2>Game ended</h2>
+          <p>Tracking is closed. {locker ? "Add notes, then submit and close to update the roster." : "Add notes. An Owner or Admin then closes the game."}</p>
+          <Link className="btn btn-primary w-full" href={`${base}/notes`}>Go to Game notes</Link>
+        </div>
       )}
       {held.length > 0 && (
         <div className="card space-y-2">

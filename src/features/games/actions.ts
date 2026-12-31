@@ -20,7 +20,7 @@ export async function saveSetup(teamId: string, gameId: string, form: FormData) 
   const path = `/t/${teamId}/games/${gameId}/setup`;
   const game = await loadGame(gameId, teamId);
   if (!game) fail(`/t/${teamId}/games`, "Game not found.");
-  if (game.stage === "locked") fail(path, "This game is locked.");
+  if (game.stage === "ended" || game.stage === "locked") fail(path, "The game has ended. The lineup is locked.");
   const players = await rosterPlayers(game.season_id);
   const goalies = goalieSet(players);
   const known = new Set(players.map((p) => p.id));
@@ -83,15 +83,15 @@ export async function finishGame(teamId: string, gameId: string, form: FormData)
   if (!game || game.stage !== "live") fail(path, "This game isn't live.");
   if (!can(ctx.roles, "game.recordAny") && !(await assignedStats(gameId, ctx.user.id)).includes("goals"))
     fail(path, "Only the goals tracker, an Owner or an Admin can end the game.");
-  const events = await loadEvents(gameId);
-  const starts = events.filter((e) => e.type === "period_start").length;
-  if (starts > events.filter((e) => e.type === "period_end").length) await insertEvent(gameId, teamId, "period_end", {}, ctx.user.id);
+  const period = Number(field(form, "period"));
+  const ended = (await loadEvents(gameId)).filter((e) => e.type === "period_end").length;
+  if (ended < period) await insertEvent(gameId, teamId, "period_end", { period }, ctx.user.id);
   const winner = field(form, "shootout");
   await q("update game set stage = 'ended', ended_at = now(), shootout_winner = $2 where id = $1",
     [gameId, winner === "us" || winner === "them" ? winner : null]);
   publish(gameId);
   revalidatePath(`/t/${teamId}`, "layout");
-  redirect(path);
+  redirect(can(ctx.roles, "game.notes") ? `${path}/notes` : path);
 }
 
 export async function lockGame(teamId: string, gameId: string) {
@@ -128,6 +128,8 @@ export async function addNote(teamId: string, gameId: string, form: FormData) {
   if (body && (await loadGame(gameId, teamId)))
     await q("insert into game_note (game_id, author_id, body) values ($1,$2,$3)", [gameId, ctx.user.id, body]);
   revalidatePath(`/t/${teamId}/games/${gameId}/notes`);
+  // "Submit and close" also makes the stats official. lockGame checks the permission.
+  if (field(form, "intent") === "close") await lockGame(teamId, gameId);
 }
 
 export async function editNote(teamId: string, gameId: string, noteId: string, form: FormData) {

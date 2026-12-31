@@ -106,7 +106,8 @@ export function useGame(gameId: string, userId: string) {
   }, [gameId, key, flush, refresh, reloadQueue]);
 
   const push = useCallback(async (op: Op) => {
-    await enqueue({ gameId, userId, op });
+    const stamped: Op = op.op === "add" ? op : { at: Math.round(Date.now() + offset.current), ...op };
+    await enqueue({ gameId, userId, op: stamped });
     navigator.vibrate?.(30);
     await reloadQueue();
     flush();

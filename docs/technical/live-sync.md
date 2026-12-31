@@ -34,8 +34,8 @@ Undo marks this user's latest entry on that page as voided. If the entry hasn't 
 | Two people enter different stats | No conflict; both are saved |
 | Two people enter the same goal | Both are saved, and a "Possible duplicate" warning appears for matching goals within 60 seconds |
 | Two people edit the same goal | The second is told it changed and shown the latest version |
-| Two people end the same period | The second is ignored |
-| A stat arrives after the game ended | Accepted, placed by its `occurred_at` |
+| Two people end the same period | The second is ignored: each end names its period |
+| A stat arrives after the game ended | Accepted if it was recorded before the end; otherwise refused |
 | A stat arrives after the game is locked | Held for Owner or Admin to accept or reject |
 | A device clock is wrong | The app measures the difference from server time while online and adjusts |
 

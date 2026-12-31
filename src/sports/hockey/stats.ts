@@ -24,6 +24,8 @@ export interface GameEvent {
     location?: string | null;
     outcome?: "win" | "loss" | "draw";
     minutes?: number;
+    /** Which period a period_end closes. */
+    period?: number;
     noPowerplay?: boolean;
     goalieId?: string | null;
   };
@@ -57,10 +59,11 @@ export function liveEvents(events: GameEvent[]): GameEvent[] {
 /** Period and goalie are worked out from the event order, so late entries land correctly. */
 export function annotate(events: GameEvent[]) {
   const sorted = liveEvents(events);
-  const starts = sorted.filter((e) => e.type === "period_start").map((e) => e.occurredAt);
+  // Ending a period moves straight on to the next one.
+  const ends = sorted.filter((e) => e.type === "period_end").map((e) => e.occurredAt);
   const changes = sorted.filter((e) => e.type === "goalie_change");
   return sorted.map((e) => {
-    const period = e.periodOverride ?? Math.max(1, starts.filter((s) => s <= e.occurredAt).length);
+    const period = e.periodOverride ?? 1 + ends.filter((t) => t < e.occurredAt).length;
     const change = [...changes].reverse().find((c) => c.occurredAt <= e.occurredAt) ?? changes[0];
     return { ...e, period, goalieId: change?.details.goalieId ?? null };
   });
@@ -142,13 +145,12 @@ export function computeGame(events: GameEvent[], lineup: Lineup | null, goalieId
     }
   }
 
-  const periodStarts = list.filter((e) => e.type === "period_start").length;
   const periodEnds = list.filter((e) => e.type === "period_end").length;
   return {
     events: list, score, shots, skaters, goalies, periods, special, units,
-    period: Math.max(1, periodStarts),
-    inPeriod: periodStarts > periodEnds,
-    overtime: periodStarts > 3,
+    /** The period being played. After the game, one more than the number played. */
+    period: periodEnds + 1,
+    overtime: periodEnds > 3,
   };
 }
 
@@ -181,6 +183,7 @@ export function momentum(events: GameEvent[], now: number, halfLifeMs = 180_000)
     advance(e.occurredAt);
     if (e.type === "period_start") running = true;
     if (e.type === "period_end") running = false;
+    else if (e.type === "shot" || e.type === "goal" || e.type === "faceoff" || e.type === "penalty") running = true;
     if ((e.type === "shot" || e.type === "goal") && e.side) {
       value += e.side === "us" ? 1 : -1;
       points.push({ t: clock, v: value });

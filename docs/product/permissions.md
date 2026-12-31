@@ -29,7 +29,7 @@ Roles are given per team. The Owner role applies to every team the client owns.
 | Record goals, shots, faceoffs | Y | Y | – | If assigned | – | – |
 | View advanced dashboard and line stats | Y | Y | Y | – | – | – |
 | Write and read game notes | Y | Y | Y | – | – | – |
-| Lock a game, correct a locked game | Y | Y | – | – | – | – |
+| Submit and close a game, correct stats after it ended | Y | Y | – | – | – | – |
 | View game prep and highlights | Y | Y | Y | Y | Y | Y |
 
 ## Rules

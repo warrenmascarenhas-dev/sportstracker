@@ -35,7 +35,7 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
     <>
       <Flash error={error} />
       <section className="card space-y-2">
-        <h2>{game?.stage === "live" ? "Live game" : "Upcoming game"}</h2>
+        <h2>{game?.stage === "live" ? "Live game" : game?.stage === "ended" ? "Game ended, not yet submitted" : "Upcoming game"}</h2>
         {game ? (
           <>
             <p className="text-lg font-medium">{game.home_away === "home" ? "vs" : "@"} {game.opponent}</p>
