@@ -18,14 +18,14 @@ export function LiveGame({ gameId, userId, base }: { gameId: string; userId: str
   const buttons = closed ? [] : allowed;
   return (
     <div className="space-y-4">
-      <div className="card text-center">
+      <div className="scoreboard rink py-7 text-center">
         <p className="muted">{fmtDateTime(new Date(game.startsAt), game.timeZone)} · {game.homeAway === "home" ? "Home" : "Away"}{game.location && ` · ${game.location}`}</p>
-        <div className="my-2 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-          <span className="font-medium">{game.teamName}</span>
-          <span className="text-4xl font-semibold tabular-nums">{summary.score.us} – {summary.score.them}</span>
-          <span className="font-medium">{game.opponent}</span>
+        <div className="my-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-6">
+          <span className="font-semibold text-balance sm:text-xl">{game.teamName}</span>
+          <span className="text-5xl font-bold tracking-tight whitespace-nowrap tabular-nums sm:text-6xl">{summary.score.us} – {summary.score.them}</span>
+          <span className="font-semibold text-balance sm:text-xl">{game.opponent}</span>
         </div>
-        <p className="font-medium">{stage}{game.shootoutWinner && ` · Shootout won by ${game.shootoutWinner === "us" ? game.teamName : game.opponent}`}</p>
+        <p className="flex items-center justify-center gap-2 font-semibold">{game.stage === "live" && <span className="live-dot" aria-hidden="true" />}{stage}{game.shootoutWinner && ` · Shootout won by ${game.shootoutWinner === "us" ? game.teamName : game.opponent}`}</p>
         <p className="muted">Shots {summary.shots.us} – {summary.shots.them}</p>
       </div>
       {buttons.length > 0 && (
@@ -40,7 +40,7 @@ export function LiveGame({ gameId, userId, base }: { gameId: string; userId: str
         <ul className="card divide-y divide-line">
           {summary.feed.map((f) => (
             <li key={f.id} className="py-2">
-              <span className="muted mr-2">P{f.period}</span><span className={f.text.startsWith("GOAL") ? "font-semibold" : ""}>{f.text}</span>
+              <span className="badge mr-2">P{f.period}</span><span className={f.text.startsWith("GOAL") ? "font-semibold" : ""}>{f.text}</span>
               {f.sub && <div className="muted">{f.sub}</div>}
             </li>
           ))}

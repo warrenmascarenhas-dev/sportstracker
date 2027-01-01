@@ -14,7 +14,7 @@ export function PeriodControls({ game, teamId, gameId }: { game: GameHook; teamI
     <div className="card space-y-2">
       <p className="font-medium">{periodName(period)} in progress</p>
       {period < 3 ? (
-        <button className="btn btn-primary w-full" onClick={() => endPeriod(`End period ${period}?`)}>Period {period} end</button>
+        <button className="btn w-full" onClick={() => endPeriod(`End period ${period}?`)}>Period {period} end</button>
       ) : (
         <form action={finishGame.bind(null, teamId, gameId)} className="space-y-2"
           onSubmit={(e) => {

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Flash, type Search } from "@/components/ui";
-import { playedGames, record, recordText } from "@/features/stats";
+import { Flash, ResultBadge, type Search } from "@/components/ui";
+import { playedGames, record } from "@/features/stats";
 import { answer } from "@/features/schedule/actions";
 import { gamePrep } from "@/features/games/prep";
 import { Prep } from "@/features/games/PrepCard";
@@ -31,16 +31,19 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
   const played = await playedGames(ctx.season.id);
   const prep = await gamePrep(ctx);
   const today = dayKey(new Date(), tz);
+  const totals = record(played);
   return (
-    <>
-      <Flash error={error} />
-      <section className="card space-y-2">
-        <h2>{game?.stage === "live" ? "Live game" : game?.stage === "ended" ? "Game ended, not yet submitted" : "Upcoming game"}</h2>
+    <div className="grid gap-4 md:grid-cols-2">
+      {error && <div className="md:col-span-2"><Flash error={error} /></div>}
+      <section className="scoreboard rink space-y-4 py-7 text-center md:col-span-2">
+        <h2 className="text-sm text-on-deep">{game?.stage === "live" ? "Live game" : game?.stage === "ended" ? "Game ended, not yet submitted" : "Upcoming game"}</h2>
         {game ? (
           <>
-            <p className="text-lg font-medium">{game.home_away === "home" ? "vs" : "@"} {game.opponent}</p>
-            <p className="muted">{fmtDateTime(game.starts_at, tz)} · {game.location || "Location to be set"}</p>
-            <div className="flex gap-2">
+            <div>
+              <p className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{game.home_away === "home" ? "vs" : "@"} {game.opponent}</p>
+              <p className="muted mt-2">{fmtDateTime(game.starts_at, tz)} · {game.location || "Location to be set"}</p>
+            </div>
+            <div className="mx-auto flex max-w-md gap-2">
               <Link href={`${base}/games/${game.id}`} className="btn flex-1">{game.stage === "live" ? "Follow live" : "Game page"}</Link>
               {can(ctx.roles, "game.setup") && game.stage === "scheduled" && dayKey(game.starts_at, tz) <= today &&
                 <Link href={`${base}/games/${game.id}/setup`} className="btn btn-primary flex-1">Start tracking</Link>}
@@ -66,14 +69,22 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
         ) : <p className="muted">Nothing coming up.</p>}
       </section>
 
-      <section className="card"><h2>Team record</h2><p className="text-2xl font-semibold tabular-nums">{recordText(record(played))}</p><p className="muted">Wins, losses, ties, overtime losses · {ctx.season.name}</p></section>
+      <section className="card space-y-3">
+        <h2>Team record <span className="muted font-normal">{ctx.season.name}</span></h2>
+        <dl className="grid grid-cols-4 gap-2 text-center">
+          {([["Wins", totals.W], ["Losses", totals.L], ["Ties", totals.T], ["OT losses", totals.OTL]] as const).map(([label, n]) => (
+            <div key={label} className="flex flex-col-reverse"><dt className="text-xs text-soft">{label}</dt><dd className="text-3xl font-bold tabular-nums">{n}</dd></div>
+          ))}
+        </dl>
+      </section>
 
-      <section className="card space-y-1">
+      <section className={`card space-y-1 ${prep ? "" : "md:col-span-2"}`}>
         <h2>Previous games</h2>
         {played.slice(0, 5).map((g) => (
-          <Link key={g.id} href={`${base}/games/${g.id}/roster`} className="flex justify-between py-1">
-            <span>{fmtDate(g.starts_at, tz)} {g.home_away === "home" ? "vs" : "@"} {g.opponent}</span>
-            <span className="font-medium tabular-nums">{g.result} {g.score.us}–{g.score.them}</span>
+          <Link key={g.id} href={`${base}/games/${g.id}/roster`} className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-tint">
+            <ResultBadge result={g.result} />
+            <span className="min-w-0 flex-1"><span className="block truncate font-medium">{g.home_away === "home" ? "vs" : "@"} {g.opponent}</span><span className="muted">{fmtDate(g.starts_at, tz)}</span></span>
+            <span className="text-lg font-bold tabular-nums">{g.score.us}–{g.score.them}</span>
           </Link>
         ))}
         {!played.length && <p className="muted">Finished games appear here after they're locked.</p>}
@@ -81,6 +92,6 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
       </section>
 
       {prep && <Prep prep={prep} base={base} tz={tz} />}
-    </>
+    </div>
   );
 }

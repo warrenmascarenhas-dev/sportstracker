@@ -29,9 +29,9 @@ export default async function Player({ params, searchParams }: { params: Promise
     <>
       <h1>{row.name}</h1>
       <Flash error={search.error} message={search.message} />
-      <dl className="card grid grid-cols-3 gap-3">
+      <dl className="card grid grid-cols-3 gap-4 sm:grid-cols-4">
         {STATS.filter((s) => v.has(s.key) && row.values[s.key] !== undefined).map((s) => (
-          <div key={s.key}><dt className="muted">{s.label}</dt><dd className="text-lg font-semibold">{row.values[s.key]}</dd></div>
+          <div key={s.key}><dt className="muted">{s.label}</dt><dd className="text-2xl font-bold tabular-nums">{row.values[s.key]}</dd></div>
         ))}
       </dl>
       {games.length > 0 && (

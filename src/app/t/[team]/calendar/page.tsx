@@ -50,17 +50,17 @@ export default async function Calendar({ params, searchParams }: { params: Promi
             <h2>{new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 1)))}</h2>
             <Link className="link" href={query({ month: shift(1) })}>Next</Link>
           </div>
-          <div className="grid grid-cols-7 gap-px text-xs">
+          <div className="grid grid-cols-7 gap-1 text-xs">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <div key={d} className="muted text-center">{d}</div>)}
             {Array.from({ length: first }, (_, i) => <div key={`b${i}`} />)}
             {Array.from({ length: days }, (_, i) => {
               const key = `${ym}-${String(i + 1).padStart(2, "0")}`;
               return (
-                <div key={key} className={`min-h-16 rounded border p-1 ${key === startOfToday ? "border-brand" : "border-line"}`}>
-                  <div>{i + 1}</div>
+                <div key={key} className={`min-h-16 min-w-0 rounded-lg border p-1 ${key === startOfToday ? "border-brand ring-1 ring-brand" : "border-line"}`}>
+                  <div className={key === startOfToday ? "font-bold text-accent" : "text-soft"}>{i + 1}</div>
                   {events.filter((e) => dayKey(e.starts_at, tz) === key).map((e) => (
                     <Link key={e.id} href={`/t/${team}/events/${e.id}`} title={e.title}
-                      className={`block truncate ${e.status === "cancelled" ? "line-through" : "text-brand"}`}>{fmtTime(e.starts_at, tz)} {e.title}</Link>
+                      className={`mt-0.5 block truncate rounded px-1 py-0.5 ${e.status === "cancelled" ? "text-soft line-through" : "bg-tint font-medium text-accent"}`}>{fmtTime(e.starts_at, tz)} {e.title}</Link>
                   ))}
                 </div>
               );

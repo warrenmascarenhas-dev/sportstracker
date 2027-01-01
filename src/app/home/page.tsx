@@ -24,7 +24,7 @@ export default async function ClientHome({ searchParams }: { searchParams: Searc
       <Flash error={error} />
       {cards.map((t) => (
         <div key={t.id} className="card space-y-2">
-          <h2><Link href={`/t/${t.id}`} className="link">{t.name}</Link></h2>
+          <h2 className="text-xl"><Link href={`/t/${t.id}`} className="link">{t.name}</Link></h2>
           <p className="muted capitalize">{t.sport} · Record {t.record}</p>
           {t.next && <p>Next: {t.next.title}, {fmtDateTime(t.next.starts_at, t.time_zone)}</p>}
           <Link href={`/t/${t.id}/settings#stats`} className="btn btn-small">Manage team stats</Link>

@@ -116,7 +116,7 @@ export function GoalsTracker({ gameId, userId, teamId, base }: { gameId: string;
           <p className="font-medium">On the ice ({chosen.filter((id) => skaters.some((p) => p.id === id)).length} skaters)</p>
           {grouped.map((g) => (
             <fieldset key={g.name} className="space-y-1">
-              <button type="button" className="text-sm font-medium text-brand underline"
+              <button type="button" className="link text-sm"
                 onClick={() => toggle(g.ids, !g.ids.every((id) => draft.onIce.includes(id)))}>{g.name}</button>
               <div className="grid grid-cols-2 gap-2">
                 {g.ids.map((id) => (

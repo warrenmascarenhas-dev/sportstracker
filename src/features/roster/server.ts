@@ -8,6 +8,8 @@ import { attendanceTotals, seasonTotals, type SeasonLine } from "../stats";
 export interface RosterRow {
   id: string; name: string; goalie: boolean; position: string;
   values: Partial<Record<StatKey | "games" | "shotsAgainst" | "goalsAgainst" | "savePct", string | number>>;
+  /** Single-game view only, for players who took a faceoff. */
+  faceoffs?: { won: number; lost: number; drawn: number };
 }
 
 interface Entry { id: string; name: string; position: string; number: number | null; shoots: string | null }
@@ -64,5 +66,11 @@ export async function gameRosterRows(ctx: TeamContext, game: Game): Promise<Rost
   const stats = new Map(gameStatRows(await loadEvents(game.id), game.lineup, goalies));
   return (await entries(game.season_id, true))
     .filter((p) => stats.has(p.id))
-    .map((p) => toRow(ctx.visible, p, { ...noStats(), ...stats.get(p.id), games: 1 }));
+    .map((p) => {
+      const t: SeasonLine = { ...noStats(), ...stats.get(p.id), games: 1 };
+      const row = toRow(ctx.visible, p, t);
+      // Won and lost give away the percentage, so they follow the Faceoff % setting.
+      if (ctx.visible.has("faceoffPct") && t.fow + t.fol + t.fod > 0) row.faceoffs = { won: t.fow, lost: t.fol, drawn: t.fod };
+      return row;
+    });
 }

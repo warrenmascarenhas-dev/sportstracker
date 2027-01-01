@@ -50,13 +50,13 @@ export function TrackerShell({ game, stat, base, children }: { game: GameHook; s
         ))}
         <Link href={base} className="btn">Game</Link>
       </div>
-      <div className="card flex items-center justify-between">
+      <div className="scoreboard flex items-center justify-between gap-3 py-4">
         <div>
-          <div className="text-2xl font-semibold tabular-nums">{stats.score.us} – {stats.score.them}</div>
+          <div className="text-3xl font-bold tabular-nums">{stats.score.us} – {stats.score.them}</div>
           <div className="muted">vs {view.game.opponent} · {view.game.stage === "live" ? periodName(stats.period) : "Game ended"}</div>
         </div>
         <div className="text-right text-sm" role="status">
-          <div className={waiting || rejected.length ? "text-amber-600" : "text-green-600"}>
+          <div className={`font-semibold ${waiting || rejected.length ? "text-amber-300" : "text-emerald-300"}`}>
             {rejected.length ? `${rejected.length} couldn't be saved` : waiting ? `${waiting} waiting to send` : "All saved"}
           </div>
           {ready && <div className="muted">Ready for offline</div>}

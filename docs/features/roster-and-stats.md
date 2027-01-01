@@ -20,6 +20,7 @@ Selecting a finished game (from Games, recent results, a player's game list or g
 - Lists the players who dressed or recorded a stat, including any who have since left the roster.
 - Same columns and visibility rules as the Roster page, without Attendance % and goalie games played.
 - Shows the date and final score, with links to the game summary and the season roster.
+- A **Faceoffs** section lists each player who took one, with won, lost, drawn and faceoff %, plus a team total. It follows the Faceoff % visibility setting.
 - A game that has ended but isn't submitted says its stats aren't in the season totals yet.
 
 ## Stat formulas

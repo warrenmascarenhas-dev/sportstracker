@@ -150,10 +150,16 @@ describe("running a game", () => {
       expect(r.values.goals).toBe(stored.find((s) => s.player_id === r.id)!.stats.goals);
       expect(r.values.attendancePct).toBeUndefined();
     }
+    const won = stored.reduce((n, s) => n + Number(s.stats.fow ?? 0), 0);
+    expect(rows.reduce((n, r) => n + (r.faceoffs?.won ?? 0), 0)).toBe(won);
+    expect(won).toBeGreaterThan(0);
     const season = await rosterRows((await loadAccess(state.user, team))!);
     const goals = (list: typeof rows) => list.reduce((n, r) => n + Number(r.values.goals ?? 0), 0);
     expect(goals(rows)).toBeLessThan(goals(season));
 
-    for (const r of await view("parent@demo.test")) expect(r.values.plusMinus).toBeUndefined();
+    for (const r of await view("parent@demo.test")) {
+      expect(r.values.plusMinus).toBeUndefined();
+      expect(r.faceoffs).toBeUndefined();
+    }
   });
 });
