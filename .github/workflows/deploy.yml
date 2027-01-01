@@ -1,0 +1,67 @@
+# Checks every push to main, then deploys it to Vercel.
+# No Vercel token is stored: GitHub proves who it is, and Vercel's OIDC policy
+# "sportnexiq-deploy-from-main" only accepts the main branch of this repository.
+name: Deploy to Vercel
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.command }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        command: [test, typecheck]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run ${{ matrix.command }}
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # One deploy at a time, so an older commit can't finish after a newer one.
+    concurrency: vercel-production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERCEL_PROJECT_ID: prj_xLUp5ViFyAZub9estAZj4YKtAHS1
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: npm install --global vercel@69.12.0
+      - uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
+        with:
+          team: team_cUZFahJzZx2SsJpt4RpJaPKn
+      - name: Deploy
+        id: deploy
+        run: |
+          url=$(vercel deploy --prod --yes)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      # Sign-in has no password yet, so strangers must be stopped by Vercel's own login.
+      - name: Check the site is private
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          for url in "$DEPLOYMENT_URL" "https://sportnexiq.vercel.app"; do
+            answer=$(curl -sS -o /dev/null --max-time 30 -w '%{http_code} %{redirect_url}' "$url/sign-in")
+            echo "$url: $answer"
+            case "$answer" in
+              401*|"302 https://vercel.com/sso"*) ;;
+              *) echo "::error::$url is not behind Vercel's login. Turn on Vercel Authentication for All Deployments."; exit 1 ;;
+            esac
+          done

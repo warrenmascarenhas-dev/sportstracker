@@ -49,10 +49,22 @@ email and create a team. Data already in `.data/` is not copied.
 Because the database is shared, anything changed or deleted on this computer is changed in production.
 `npm test` and `npm run reset` never touch it.
 
+## Deploying to Vercel
+
+Every push to `main` runs `.github/workflows/deploy.yml`: the tests and type check, then a deploy to
+https://sportnexiq.vercel.app. If a check fails, nothing is deployed.
+
+- **The site is private.** Vercel's own login guards every address (Vercel Authentication, All Deployments).
+  Keep that on until the app has real sign-in. The workflow fails if a stranger could open the site.
+- **Nobody can use the app there yet.** Test sign-in only works on this computer, so the hosted site stops at
+  the sign-in page. It has no database address set.
+- **No token is stored in GitHub.** Vercel trusts this repository's `main` branch through the OIDC policy
+  `sportnexiq-deploy-from-main`. Renaming or moving the repository breaks it until the policy is updated.
+
 ## This is a local version
 
-Do not put it on the internet or enter real players' details: **sign-in has no password.**
-It only answers on this computer.
+Do not open it to the public or enter real players' details: **sign-in has no password.**
+You can only sign in on this computer.
 
 Differences from the spec:
 

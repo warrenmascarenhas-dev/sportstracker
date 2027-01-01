@@ -3,7 +3,7 @@
 A web app for running a hockey team: roster, schedule, attendance and live game stats.
 Next.js (App Router), React, TypeScript, Tailwind CSS 4, PostgreSQL (Supabase through `pg`, or PGlite inside the app), Zod, Vitest.
 
-This is a local version. Sign-in has no password, so it must not be put on the internet or given real
+This is a local version. Sign-in has no password, so it must not be open to the public or given real
 players' details. See [README.md](README.md).
 
 ## Commands
@@ -24,6 +24,12 @@ There is no linter. Before calling a change finished, run `npm test` and `npm ru
 
 The `sportstracker` entry in `.claude/launch.json` runs `next start`, so run `npm run build` first or the
 preview shows an old build.
+
+## Deploying
+
+A push to `main` deploys to https://sportnexiq.vercel.app through `.github/workflows/deploy.yml`, if the tests and
+type check pass. Until the app has real sign-in, keep Vercel Authentication on for all deployments and keep the
+`isLocalRequest` checks in `src/lib/auth.ts`.
 
 ## Next.js version
 
