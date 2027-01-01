@@ -103,11 +103,20 @@ export async function createTeamFromSheet(form: FormData, rows: PlayerRow[], lin
   return { id: team.id, name: team.name, saved: new Set(ids.filter(Boolean)).size, errors, invites };
 }
 
+/** A settings change that has been checked: why it can't be saved, or the function that saves it. */
+type Change = { error: string } | (() => Promise<void>);
+
+function teamChange(teamId: string, form: FormData): Change {
+  const name = field(form, "name"), tz = field(form, "time_zone");
+  if (!name || !isTimeZone(tz)) return { error: "Enter a name and a valid time zone." };
+  return async () => { await q("update team set name = $2, time_zone = $3 where id = $1", [teamId, name.slice(0, 80), tz]); };
+}
+
 export async function saveTeam(teamId: string, form: FormData) {
   await requireTeam(teamId, "team.manage");
-  const name = field(form, "name"), tz = field(form, "time_zone");
-  if (!name || !isTimeZone(tz)) fail(`/t/${teamId}/settings`, "Enter a name and a valid time zone.");
-  await q("update team set name = $2, time_zone = $3 where id = $1", [teamId, name.slice(0, 80), tz]);
+  const change = teamChange(teamId, form);
+  if (typeof change !== "function") fail(`/t/${teamId}/settings`, change.error);
+  await change();
   revalidatePath(`/t/${teamId}`, "layout");
 }
 
@@ -144,12 +153,19 @@ export async function addSeason(teamId: string, form: FormData) {
   revalidatePath(`/t/${teamId}`, "layout");
 }
 
+function visibilityChange(teamId: string, form: FormData): Change {
+  return async () => {
+    for (const s of STATS)
+      await q(`insert into stat_visibility values ($1,$2,$3) on conflict (team_id, stat_key) do update set visible = excluded.visible`,
+        [teamId, s.key, form.get(s.key) === "on"]);
+    await q("update team set own_stats_only = $2 where id = $1", [teamId, field(form, "scope") === "own"]);
+  };
+}
+
 export async function saveVisibility(teamId: string, form: FormData) {
   await requireTeam(teamId, "team.manage");
-  for (const s of STATS)
-    await q(`insert into stat_visibility values ($1,$2,$3) on conflict (team_id, stat_key) do update set visible = excluded.visible`,
-      [teamId, s.key, form.get(s.key) === "on"]);
-  await q("update team set own_stats_only = $2 where id = $1", [teamId, field(form, "scope") === "own"]);
+  const change = visibilityChange(teamId, form);
+  if (typeof change === "function") await change();
   revalidatePath(`/t/${teamId}`, "layout");
   redirect(`/t/${teamId}/settings?message=${encodeURIComponent("Stat settings saved.")}`);
 }
@@ -220,25 +236,70 @@ export async function requestJoin(code: string, form: FormData) {
 export async function saveMember(teamId: string, membershipId: string, form: FormData) {
   const ctx = await requireTeam(teamId, "team.manage");
   const path = `/t/${teamId}/settings`;
-  const intent = field(form, "intent");
   const m = isUuid(membershipId)
-    ? await one<{ id: string; roles: Role[] }>("select id, roles from membership where id = $1 and team_id = $2", [membershipId, teamId])
+    ? await one<{ id: string }>("select id from membership where id = $1 and team_id = $2", [membershipId, teamId])
     : undefined;
   if (!m) fail(path, "Member not found.");
-  if (intent === "remove") {
+  if (field(form, "intent") === "remove") {
     await q("update membership set status = 'removed' where id = $1", [m.id]);
     await q("delete from membership_player where membership_id = $1", [m.id]);
   } else {
-    const roles = grantable(form.getAll("role"), ctx.roles.includes("owner")).filter((r) => r !== "owner");
-    if (!roles.length) fail(path, "Choose at least one role.");
-    await q("update membership set roles = $2, status = 'active' where id = $1", [m.id, roles]);
-    const playerId = field(form, "player_id");
-    const relationship = roles.includes("parent") ? "parent" : "self";
-    if (isUuid(playerId) && (await one("select 1 from player where id = $1 and team_id = $2", [playerId, teamId])))
-      await q("insert into membership_player values ($1,$2,$3) on conflict do nothing", [m.id, playerId, relationship]);
-    if (form.get("unlink")) await q("delete from membership_player where membership_id = $1", [m.id]);
+    const change = memberChange(teamId, m.id, ctx.roles.includes("owner"), form);
+    if (typeof change !== "function") fail(path, change.error);
+    await change();
   }
   revalidatePath(path);
+}
+
+/** Saves a member's roles and player links. This also approves someone who was waiting. */
+function memberChange(teamId: string, membershipId: string, byOwner: boolean, form: FormData): Change {
+  const roles = grantable(form.getAll("role"), byOwner).filter((r) => r !== "owner");
+  if (!roles.length) return { error: "Choose at least one role." };
+  return async () => {
+    await q("update membership set roles = $2, status = 'active' where id = $1", [membershipId, roles]);
+    // Old links go first, so a player chosen at the same time is kept.
+    if (form.get("unlink")) await q("delete from membership_player where membership_id = $1", [membershipId]);
+    const playerId = field(form, "player_id");
+    if (isUuid(playerId) && (await one("select 1 from player where id = $1 and team_id = $2", [playerId, teamId])))
+      await q("insert into membership_player values ($1,$2,$3) on conflict do nothing",
+        [membershipId, playerId, roles.includes("parent") ? "parent" : "self"]);
+  };
+}
+
+const settingsChanges = z.array(z.object({
+  kind: z.enum(["team", "visibility", "member"]),
+  id: z.string().optional(),
+  entries: z.array(z.tuple([z.string().max(60), z.string().max(200)])).max(40),
+})).min(1).max(300);
+export type SettingsChange = z.infer<typeof settingsChanges>[number];
+
+/** "Save all changes" in team settings. Everything is checked first, so one mistake saves nothing. */
+export async function saveAll(teamId: string, changes: SettingsChange[]): Promise<{ error?: string }> {
+  const ctx = await requireTeam(teamId, "team.manage");
+  const parsed = settingsChanges.safeParse(changes);
+  if (!parsed.success) return { error: "Those changes couldn't be read. Reload the page and try again." };
+  const ready: (() => Promise<void>)[] = [];
+  for (const { kind, id, entries } of parsed.data) {
+    const form = new FormData();
+    for (const [name, value] of entries) form.append(name, value);
+    let change: Change;
+    if (kind === "team") change = teamChange(teamId, form);
+    else if (kind === "visibility") change = visibilityChange(teamId, form);
+    else {
+      // Waiting members are only approved with their own button.
+      const m = id && isUuid(id) ? await one<{ name: string }>(
+        `select u.display_name as name from membership m join users u on u.id = m.user_id
+         where m.id = $1 and m.team_id = $2 and m.status = 'active'`, [id, teamId]) : undefined;
+      if (!m) return { error: "That member is no longer on the team. Reload the page and try again." };
+      change = memberChange(teamId, id!, ctx.roles.includes("owner"), form);
+      if (typeof change !== "function") change = { error: `${m.name}: ${change.error}` };
+    }
+    if (typeof change !== "function") return { error: `${change.error} Nothing was saved.` };
+    ready.push(change);
+  }
+  for (const save of ready) await save();
+  revalidatePath(`/t/${teamId}`, "layout");
+  return {};
 }
 
 export async function archiveTeam(teamId: string) {

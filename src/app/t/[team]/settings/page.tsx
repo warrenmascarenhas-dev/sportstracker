@@ -2,6 +2,7 @@ import { Flash, type Search } from "@/components/ui";
 import { addOwner, addSeason, archiveTeam, createInvites, newJoinCode, removeLogo, revokeInvite, saveMember, saveTeam, saveVisibility } from "@/features/teams/actions";
 import { calendarRefresh, removeCalendar } from "@/features/schedule/actions";
 import { CalendarImport } from "@/features/schedule/CalendarImport";
+import { SaveAll } from "@/features/teams/SaveAll";
 import { LogoUpload } from "@/features/teams/TeamLogo";
 import { requireTeam } from "@/lib/context";
 import { one, q } from "@/lib/db";
@@ -42,7 +43,8 @@ export default async function Settings({ params, searchParams }: { params: Promi
               {m.name} <span className="muted">{m.roles.join(", ")}{m.players && ` · ${m.players}`}</span>
               {m.status === "pending" && <span className="badge ml-2">Waiting for approval</span>}
             </summary>
-            <form action={saveMember.bind(null, team, m.id)} className="space-y-2 py-2">
+            <form action={saveMember.bind(null, team, m.id)} className="space-y-2 py-2" key={`${m.roles.join()}|${m.players}`}
+              data-save={m.status === "active" ? "member" : undefined} data-id={m.id}>
               <p className="muted">{m.email}{m.note && ` · says: ${m.note}`}</p>
               {roleBoxes(m.roles)}
               <label className="label">Link to a player (parent or player)
@@ -95,7 +97,8 @@ export default async function Settings({ params, searchParams }: { params: Promi
       <section id="stats" className="card">
         <h2>Stats members can see</h2>
         <p className="muted">For Contributors, Parents and Players. Staff always see everything.</p>
-        <form action={saveVisibility.bind(null, team)} className="space-y-1">
+        <form action={saveVisibility.bind(null, team)} className="space-y-1" data-save="visibility"
+          key={`${ctx.team.own_stats_only}|${STATS.map((s) => Number(vis.get(s.key) ?? s.on)).join("")}`}>
           <fieldset className="space-y-1 pb-3">
             <legend className="py-1 font-medium">Parents and players see stats for</legend>
             {([["team", "The whole team", !ctx.team.own_stats_only], ["own", "Only their own player", ctx.team.own_stats_only]] as const).map(([value, label, on]) => (
@@ -131,7 +134,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
           <div className="flex-1"><p className="text-sm font-medium">Team logo</p><p className="muted">{ctx.team.logo ? "Select the logo to change it." : "Select the square to add one."} PNG, JPG or WebP.</p></div>
           {ctx.team.logo && <form action={removeLogo.bind(null, team)}><button className="btn btn-small">Remove logo</button></form>}
         </div>
-        <form action={saveTeam.bind(null, team)} className="space-y-2">
+        <form action={saveTeam.bind(null, team)} className="space-y-2" data-save="team" key={`${ctx.team.name}|${tz}`}>
           <label className="label">Name<input name="name" className="input" defaultValue={ctx.team.name} /></label>
           <label className="label">Time zone<select name="time_zone" className="input" defaultValue={tz}>{Intl.supportedValuesOf("timeZone").map((z) => <option key={z}>{z}</option>)}</select></label>
           <button className="btn btn-small">Save</button>
@@ -150,6 +153,8 @@ export default async function Settings({ params, searchParams }: { params: Promi
           </details>
         )}
       </section>
+
+      <SaveAll teamId={team} />
     </>
   );
 }

@@ -43,6 +43,8 @@ The team exists after step 2. Leaving during step 3 or 4 loses nothing.
 - Schedule link: last update time, errors, refresh now
 - Archive team (Owner only): hides the team and keeps its history
 
+**Save all changes**, at the bottom of the page, saves every edit to members, stat visibility, and team name and time zone together. If one is invalid, none are saved. It doesn't approve waiting members; each section's own button still works.
+
 **Delete a team (Owner only):** on the Owner's **My settings** page, which also lists archived teams. The Owner types the team's name to confirm. It permanently removes the roster, schedule, games, stats, notes, logo and invites. People keep their accounts, and only the team's name, who deleted it and when are recorded.
 
 **Team logo:** shown beside the team name on every team page and on Client Home. Owners and Admins select it there, or in settings, to add or change it; settings also has **Remove logo**. Everyone else just sees it. PNG, JPG or WebP; the picture is shrunk before it's sent.

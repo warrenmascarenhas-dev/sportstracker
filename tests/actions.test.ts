@@ -72,6 +72,39 @@ describe("parents and players limited to their own stats", () => {
   });
 });
 
+describe("Save all changes in settings", () => {
+  it("saves every section together, or nothing if one is wrong", async () => {
+    const member = async (email: string) => (await one<any>(
+      "select m.id, m.roles, m.status from membership m join users u on u.id = m.user_id where u.email = $1 and m.team_id = $2", [email, team]));
+    const teamName = async () => (await one<any>("select name from team where id = $1", [team])).name;
+    const before = await teamName(), parent = await member("parent@demo.test");
+    const changes = (roles: [string, string][]) => [
+      { kind: "team" as const, entries: [["name", "Renamed Team"], ["time_zone", "America/Toronto"]] as [string, string][] },
+      { kind: "visibility" as const, entries: [["scope", "own"], ["goals", "on"]] as [string, string][] },
+      { kind: "member" as const, id: parent.id, entries: roles },
+    ];
+    await become("admin@demo.test");
+    expect((await teams.saveAll(team, changes([]))).error).toMatch(/at least one role\. Nothing was saved\./);
+    expect(await teamName()).toBe(before);
+
+    expect(await teams.saveAll(team, changes([["role", "parent"], ["role", "contributor"]]))).toEqual({});
+    expect(await teamName()).toBe("Renamed Team");
+    expect((await member("parent@demo.test")).roles).toEqual(["parent", "contributor"]);
+    expect((await one<any>("select own_stats_only from team where id = $1", [team])).own_stats_only).toBe(true);
+
+    await q("update membership set status = 'pending' where id = $1", [parent.id]);
+    expect((await teams.saveAll(team, changes([["role", "parent"]]))).error).toBeDefined();
+    expect((await member("parent@demo.test")).status).toBe("pending");
+
+    await become("coach@demo.test");
+    expect(await run(teams.saveAll(team, changes([["role", "admin"]])))).toContain("permission");
+
+    await q("update membership set status = 'active', roles = $2 where id = $1", [parent.id, parent.roles]);
+    await q("update team set name = $2, own_stats_only = false where id = $1", [team, before]);
+    await q("delete from stat_visibility where team_id = $1", [team]);
+  });
+});
+
 describe("teams and invites", () => {
   it("lets an Owner create a team, but not an Admin", async () => {
     const values = { name: "Juniors", time_zone: "America/Toronto", season: "26-27", starts_on: "2026-08-01", ends_on: "2027-05-31", sport: "hockey" };
