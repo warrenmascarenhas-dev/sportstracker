@@ -8,6 +8,7 @@ import { fail, field, requireTeam } from "@/lib/context";
 import { isUuid, one, q } from "@/lib/db";
 import { can, ROLES, STATS, type Role } from "@/lib/permissions";
 import { isTimeZone } from "@/lib/time";
+import { imageType, MAX_LOGO_BYTES } from "./logo";
 
 const safeNext = (next: string) => (/^\/(?!\/)/.test(next) && !next.includes("\\") ? next : "/");
 const hash = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -56,6 +57,26 @@ export async function saveTeam(teamId: string, form: FormData) {
   const name = field(form, "name"), tz = field(form, "time_zone");
   if (!name || !isTimeZone(tz)) fail(`/t/${teamId}/settings`, "Enter a name and a valid time zone.");
   await q("update team set name = $2, time_zone = $3 where id = $1", [teamId, name.slice(0, 80), tz]);
+  revalidatePath(`/t/${teamId}`, "layout");
+}
+
+/** Returns a message if the logo can't be used. */
+export async function saveLogo(teamId: string, form: FormData): Promise<string | undefined> {
+  await requireTeam(teamId, "team.manage");
+  const file = form.get("logo");
+  if (!(file instanceof File) || !file.size) return "Choose a picture first.";
+  if (file.size > MAX_LOGO_BYTES) return "That picture is too big. The limit is 2 MB.";
+  const data = new Uint8Array(await file.arrayBuffer());
+  const type = imageType(data);
+  if (!type) return "Choose a PNG, JPG or WebP picture.";
+  await q(`insert into team_logo (team_id, type, data) values ($1,$2,$3)
+           on conflict (team_id) do update set type = excluded.type, data = excluded.data, version = gen_random_uuid()`, [teamId, type, data]);
+  revalidatePath(`/t/${teamId}`, "layout");
+}
+
+export async function removeLogo(teamId: string) {
+  await requireTeam(teamId, "team.manage");
+  await q("delete from team_logo where team_id = $1", [teamId]);
   revalidatePath(`/t/${teamId}`, "layout");
 }
 

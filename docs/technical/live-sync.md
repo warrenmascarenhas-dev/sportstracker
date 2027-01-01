@@ -46,9 +46,9 @@ Changing trackers mid-game doesn't discard work: the server accepts entries made
 | Feed | Contents | Audience |
 |---|---|---|
 | Staff | Individual events with full details | Owner, Admin, Coach, assigned trackers |
-| Follower | Score, period, shot totals, goals with scorer and assists, momentum | All members |
+| Follower | Score, period, shot totals, goals with scorer and assists, momentum, and a live roster holding only the stats that person may see | All members |
 
-Followers never receive who was on the ice or faceoff results by player, because plus/minus and faceoff % could be worked out from them.
+Followers never receive who was on the ice, and receive plus/minus or faceoff results by player only when those stats are switched on for them, because plus/minus and faceoff % could be worked out from them.
 
 Both feeds are private and check membership. If a device misses messages, it reloads the full current state on reconnecting. If the live connection fails, it checks every 15 seconds instead.
 

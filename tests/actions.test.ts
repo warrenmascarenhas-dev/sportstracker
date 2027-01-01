@@ -14,6 +14,7 @@ vi.mock("@/lib/auth", () => ({
 
 import { getDb, one, q } from "@/lib/db";
 import { seed } from "@/server/seed";
+import { GET as getLogo } from "@/app/api/teams/[team]/logo/route";
 import * as teams from "@/features/teams/actions";
 import * as roster from "@/features/roster/actions";
 import * as schedule from "@/features/schedule/actions";
@@ -61,6 +62,38 @@ describe("teams and invites", () => {
     await become("new@demo.test");
     expect(await run(teams.acceptInvite(token))).toBe(`/t/${team}`);
     expect(await run(teams.acceptInvite(token))).toContain("isn't valid");
+  });
+
+  it("lets managers add a team logo that only members can open", async () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+    const upload = (data: Uint8Array | string) => {
+      const f = new FormData();
+      f.set("logo", new File([data as BlobPart], "logo.png", { type: "image/png" }));
+      return teams.saveLogo(team, f);
+    };
+    const open = () => getLogo(new Request("http://localhost/"), { params: Promise.resolve({ team }) });
+    const version = async () => (await loadAccess(state.user, team))!.team.logo;
+
+    await become("coach@demo.test");
+    expect(await run(upload(png))).toContain("don't have permission");
+    await become("admin@demo.test");
+    expect(await upload("<svg onload='alert(1)'/>")).toContain("PNG, JPG or WebP");
+    expect(await version()).toBeNull();
+    expect(await upload(png)).toBeUndefined();
+    const first = await version();
+    await upload(png);
+    expect(await version()).not.toBe(first);
+
+    await become("parent@demo.test");
+    const res = await open();
+    expect(res.headers.get("content-type")).toBe("image/png");
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(png);
+    await become("outsider@demo.test");
+    expect((await open()).status).toBe(404);
+
+    await become("admin@demo.test");
+    await teams.removeLogo(team);
+    expect((await open()).status).toBe(404);
   });
 
   it("holds code users until approved", async () => {

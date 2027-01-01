@@ -4,7 +4,7 @@ import { requireUser, type User } from "./auth";
 import { isUuid, one, q } from "./db";
 import { can, visibleStats, type Action, type Role, type StatKey } from "./permissions";
 
-export interface Team { id: string; client_id: string; name: string; sport: string; time_zone: string; join_code: string | null }
+export interface Team { id: string; client_id: string; name: string; sport: string; time_zone: string; join_code: string | null; logo: string | null }
 export interface Season { id: string; name: string; starts_on: string; ends_on: string }
 export interface TeamContext {
   user: User; team: Team; season: Season; roles: Role[]; playerIds: string[]; visible: Set<StatKey>;
@@ -13,7 +13,7 @@ export interface TeamContext {
 /** What this user is on this team. Null if they have no access. */
 export async function loadAccess(user: User, teamId: string): Promise<TeamContext | null> {
   if (!isUuid(teamId)) return null;
-  const team = await one<Team>("select * from team where id = $1 and archived_at is null", [teamId]);
+  const team = await one<Team>("select t.*, l.version as logo from team t left join team_logo l on l.team_id = t.id where t.id = $1 and t.archived_at is null", [teamId]);
   if (!team) return null;
   const owner = await one("select 1 from client_owner where client_id = $1 and user_id = $2", [team.client_id, user.id]);
   const m = await one<{ id: string; roles: Role[] }>(

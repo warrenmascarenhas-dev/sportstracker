@@ -154,6 +154,24 @@ export function computeGame(events: GameEvent[], lineup: Lineup | null, goalieId
   };
 }
 
+export const ZONES = [["offensive", "Offensive"], ["neutral", "Neutral"], ["defensive", "Defensive"]] as const;
+export type Zone = (typeof ZONES)[number][0];
+/** Faceoffs won and lost in each zone. */
+export type ZoneRecord = Record<Zone, [won: number, lost: number]>;
+
+/** Each player's faceoffs by zone. Draws, and faceoffs without a location, aren't counted. */
+export function faceoffZones(events: GameEvent[]): Record<string, ZoneRecord> {
+  const out: Record<string, ZoneRecord> = {};
+  for (const e of liveEvents(events)) {
+    const { location, outcome } = e.details;
+    const player = e.players.find((p) => p.role === "faceoff")?.playerId;
+    if (e.type !== "faceoff" || !player || !location || (outcome !== "win" && outcome !== "loss")) continue;
+    const zone: Zone = location.startsWith("oz") ? "offensive" : location.startsWith("dz") ? "defensive" : "neutral";
+    (out[player] ??= { offensive: [0, 0], neutral: [0, 0], defensive: [0, 0] })[zone][outcome === "win" ? 0 : 1]++;
+  }
+  return out;
+}
+
 export type Result = "W" | "L" | "T" | "OTL";
 export function gameResult(score: { us: number; them: number }, overtime: boolean, shootoutWinner: Side | null): Result {
   if (shootoutWinner) return shootoutWinner === "us" ? "W" : "OTL";

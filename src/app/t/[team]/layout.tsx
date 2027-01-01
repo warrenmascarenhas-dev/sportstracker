@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LiveLink, TeamNav } from "@/components/TeamNav";
+import { LogoUpload, TeamLogo } from "@/features/teams/TeamLogo";
 import { teamContext } from "@/lib/context";
 import { one } from "@/lib/db";
 import { can } from "@/lib/permissions";
@@ -17,7 +18,11 @@ export default async function TeamLayout({ children, params }: { children: React
       <header className="topbar">
         <div className="mx-auto max-w-4xl px-4 pt-4 pb-4 sm:pb-0">
           <div className="flex items-center justify-between gap-4 sm:mb-4">
-            <Link href={ctx.roles.includes("owner") ? "/home" : "/"} className="text-xl font-bold tracking-tight">{ctx.team.name}</Link>
+            <div className="flex min-w-0 items-center gap-3">
+              {can(ctx.roles, "team.manage") ? <LogoUpload teamId={team} version={ctx.team.logo} />
+                : ctx.team.logo && <TeamLogo teamId={team} version={ctx.team.logo} />}
+              <Link href={ctx.roles.includes("owner") ? "/home" : "/"} className="text-xl font-bold tracking-tight">{ctx.team.name}</Link>
+            </div>
             <Link className="text-right text-sm" href="/settings">
               <span className="block font-semibold">{ctx.user.display_name}</span>
               <span className="muted capitalize">{ctx.roles.join(", ")}</span>

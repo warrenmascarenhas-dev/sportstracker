@@ -3,6 +3,7 @@ import { getDb, isUuid, one, q } from "@/lib/db";
 import { can, canRecord, type TrackStat } from "@/lib/permissions";
 import type { TeamContext } from "@/lib/context";
 import { computeGame, gameStatRows, momentum, type GameEvent, type Lineup } from "@/sports/hockey/stats";
+import { liveRoster } from "./liveRoster";
 import { pageStat, periodName, type GameView, type Op, type OpResult, type ViewPlayer } from "./types";
 
 export interface Game {
@@ -100,6 +101,7 @@ export async function gameState(ctx: TeamContext, game: Game): Promise<GameView>
     events: visibleEvents,
     lineup: level === "follower" ? null : game.lineup,
     players: level === "follower" ? [] : players,
+    roster: open ? liveRoster(ctx.visible, players, game.lineup?.dressed ?? [], stats) : [],
     summary: {
       score: stats.score, shots: stats.shots, period: stats.period, overtime: stats.overtime,
       feed: feed.reverse(), momentum: momentum(events, Date.now()),

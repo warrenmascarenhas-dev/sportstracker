@@ -28,6 +28,12 @@ create table if not exists team (
   archived_at timestamptz,
   created_at timestamptz not null default now()
 );
+create table if not exists team_logo (
+  team_id uuid primary key references team,
+  version uuid not null default gen_random_uuid(),
+  type text not null check (type in ('image/png','image/jpeg','image/webp')),
+  data bytea not null
+);
 create table if not exists season (
   id uuid primary key default gen_random_uuid(),
   team_id uuid not null references team,

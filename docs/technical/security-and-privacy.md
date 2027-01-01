@@ -48,7 +48,7 @@ Many players will be minors. The app should hold as little about them as possibl
 ## Outside content
 
 - **Calendar and roster links:** the server fetches only public web addresses. It blocks private network addresses, including after redirects, and limits size and time.
-- **Uploads:** type and size are checked, and files are stored privately. Import files are deleted after 30 days.
+- **Uploads:** type and size are checked, and files are stored privately. Team logos are checked by their contents, can't be SVG, and open only for team members. Import files are deleted after 30 days.
 - **AI roster reading:** the file is sent to an outside service. The app says so first, uses a provider whose terms exclude training on the data, and treats the result as unverified until a person reviews it.
 - Notes and imported text are always displayed as plain text.
 

@@ -71,6 +71,19 @@ describe("recording a game", () => {
     expect((await gameState(as.coach, game)).events.flatMap((e) => e.players).length).toBeGreaterThan(0);
   });
 
+  it("sends everyone a live roster, without the stats they can't see", async () => {
+    await applyOps(as.admin, gameId, [add("faceoff", { players: [{ playerId: player, role: "faceoff" }], details: { outcome: "win", location: "dz-L" } })]);
+    const game = (await loadGame(gameId))!;
+    const row = async (who: string) => (await gameState(as[who], game)).roster!.find((r) => r.id === player)!;
+    expect(await row("coach")).toMatchObject({ faceoffs: { won: 1, lost: 0, zones: { defensive: [1, 0] } } });
+    expect((await row("coach")).plusMinus).toBeDefined();
+    for (const who of ["parent", "volunteer"]) {
+      expect(await row(who)).toHaveProperty("goals");
+      expect(await row(who)).not.toHaveProperty("faceoffs");
+      expect(await row(who)).not.toHaveProperty("plusMinus");
+    }
+  });
+
   it("counts a period once, however many trackers end it", async () => {
     const end = () => add("period_end", { details: { period: 1 } });
     await applyOps(as.admin, gameId, [end()]);

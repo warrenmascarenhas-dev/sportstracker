@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Momentum } from "../Momentum";
 import { fmtDateTime } from "@/lib/time";
 import { periodName } from "../types";
+import { LiveRoster } from "./LiveRoster";
 import { PeriodControls } from "./PeriodControls";
 import { useGame } from "./useGame";
 
@@ -35,6 +36,7 @@ export function LiveGame({ gameId, userId, base }: { gameId: string; userId: str
       )}
       <PeriodControls game={tracker} teamId={game.teamId} gameId={gameId} />
       {closed && allowed.length > 0 && <Link href={`${base}/goals`} prefetch={false} className="link block text-sm">Correct stats (needs a reason)</Link>}
+      <LiveRoster rows={view.roster ?? []} live={game.stage === "live"} shots={summary.shots} teamBase={`/t/${game.teamId}`} />
       {game.stage !== "scheduled" && <Momentum points={summary.momentum} />}
       {summary.feed.length > 0 && (
         <ul className="card divide-y divide-line">

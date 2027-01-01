@@ -1,7 +1,8 @@
 import { Flash, type Search } from "@/components/ui";
-import { addOwner, addSeason, archiveTeam, createInvites, newJoinCode, revokeInvite, saveMember, saveTeam, saveVisibility } from "@/features/teams/actions";
+import { addOwner, addSeason, archiveTeam, createInvites, newJoinCode, removeLogo, revokeInvite, saveMember, saveTeam, saveVisibility } from "@/features/teams/actions";
 import { calendarRefresh, removeCalendar } from "@/features/schedule/actions";
 import { CalendarImport } from "@/features/schedule/CalendarImport";
+import { LogoUpload } from "@/features/teams/TeamLogo";
 import { requireTeam } from "@/lib/context";
 import { one, q } from "@/lib/db";
 import { can, STATS } from "@/lib/permissions";
@@ -118,6 +119,11 @@ export default async function Settings({ params, searchParams }: { params: Promi
 
       <section className="card space-y-3">
         <h2>Team</h2>
+        <div className="flex items-center gap-3">
+          <LogoUpload teamId={team} version={ctx.team.logo} />
+          <div className="flex-1"><p className="text-sm font-medium">Team logo</p><p className="muted">{ctx.team.logo ? "Select the logo to change it." : "Select the square to add one."} PNG, JPG or WebP.</p></div>
+          {ctx.team.logo && <form action={removeLogo.bind(null, team)}><button className="btn btn-small">Remove logo</button></form>}
+        </div>
         <form action={saveTeam.bind(null, team)} className="space-y-2">
           <label className="label">Name<input name="name" className="input" defaultValue={ctx.team.name} /></label>
           <label className="label">Time zone<select name="time_zone" className="input" defaultValue={tz}>{Intl.supportedValuesOf("timeZone").map((z) => <option key={z}>{z}</option>)}</select></label>

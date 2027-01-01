@@ -28,6 +28,7 @@ Lines can be changed during the game. The change applies to later goals only.
 - Score, period, opponent, time and location
 - Feed of goals with scorer and assists, period starts and ends, and game end
 - Shots for each team
+- **Live roster:** team shots for and against; each player's goals, assists, points and plus/minus, and faceoffs taken, won and lost with won–lost in the offensive, neutral and defensive zones; goalies with shots against, goals against and save %. It updates as stats are entered and stays on the page after the game. It follows the visibility settings: goalie stats follow Goals, and faceoffs follow Faceoff %. Shots are counted for the team, not by player.
 - **Momentum chart**
 - Large **Goal, Faceoff, Shot** buttons, only for people allowed to record them
 

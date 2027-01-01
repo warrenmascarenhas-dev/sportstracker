@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Flash, Shell, type Search } from "@/components/ui";
+import { TeamLogo } from "@/features/teams/TeamLogo";
 import { playedGames, record, recordText } from "@/features/stats";
 import { requireUser } from "@/lib/auth";
 import { one, q } from "@/lib/db";
@@ -9,8 +10,8 @@ import { fmtDateTime } from "@/lib/time";
 export default async function ClientHome({ searchParams }: { searchParams: Search }) {
   const user = await requireUser("/home");
   const { error } = await searchParams;
-  const teams = await q<{ id: string; name: string; sport: string; time_zone: string }>(
-    `select t.* from team t join client_owner c on c.client_id = t.client_id
+  const teams = await q<{ id: string; name: string; sport: string; time_zone: string; logo: string | null }>(
+    `select t.*, l.version as logo from team t join client_owner c on c.client_id = t.client_id left join team_logo l on l.team_id = t.id
      where c.user_id = $1 and t.archived_at is null order by t.name`, [user.id]);
   const owner = await one("select 1 from client_owner where user_id = $1", [user.id]);
   if (!owner) redirect("/");
@@ -24,7 +25,7 @@ export default async function ClientHome({ searchParams }: { searchParams: Searc
       <Flash error={error} />
       {cards.map((t) => (
         <div key={t.id} className="card space-y-2">
-          <h2 className="text-xl"><Link href={`/t/${t.id}`} className="link">{t.name}</Link></h2>
+          <h2 className="flex items-center gap-3 text-xl">{t.logo && <TeamLogo teamId={t.id} version={t.logo} />}<Link href={`/t/${t.id}`} className="link">{t.name}</Link></h2>
           <p className="muted capitalize">{t.sport} · Record {t.record}</p>
           {t.next && <p>Next: {t.next.title}, {fmtDateTime(t.next.starts_at, t.time_zone)}</p>}
           <Link href={`/t/${t.id}/settings#stats`} className="btn btn-small">Manage team stats</Link>

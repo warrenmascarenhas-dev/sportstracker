@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { can, canRecord, visibleStats } from "@/lib/permissions";
-import { computeGame, gameResult, momentum, pct, plusMinusEffect, type GameEvent } from "@/sports/hockey/stats";
+import { computeGame, faceoffZones, gameResult, momentum, pct, plusMinusEffect, type GameEvent } from "@/sports/hockey/stats";
 
 let n = 0;
 const ev = (type: GameEvent["type"], at: number, extra: Partial<GameEvent> = {}): GameEvent => ({
@@ -32,6 +32,12 @@ describe("stats engine", () => {
   it("follows the plus/minus table", () => {
     expect([plusMinusEffect("us", "full"), plusMinusEffect("us", "powerplay"), plusMinusEffect("us", "shorthanded")]).toEqual([1, 0, 1]);
     expect([plusMinusEffect("them", "full"), plusMinusEffect("them", "powerplay"), plusMinusEffect("them", "shorthanded")]).toEqual([-1, -1, 0]);
+  });
+
+  it("splits faceoffs by zone, leaving out draws and missing locations", () => {
+    const take = (location: GameEvent["details"]["location"], outcome: "win" | "loss" | "draw") => ev("faceoff", 1, { players: [{ playerId: "a", role: "faceoff" }], details: { location, outcome } });
+    expect(faceoffZones([take("oz-L", "win"), take("oz-R", "loss"), take("center", "win"), take("nzd-L", "win"), take("nzo-R", "loss"), take("dz-L", "loss"), take("dz-L", "draw"), take(null, "win")]).a)
+      .toEqual({ offensive: [1, 1], neutral: [2, 1], defensive: [0, 1] });
   });
 
   it("leaves draws out of faceoff %", () => {

@@ -35,11 +35,13 @@ The team exists after step 2. Leaving during step 3 or 4 loses nothing.
 
 ## Team settings (Owner and Admin)
 
-- Team name, time zone, seasons
+- Team name, logo, time zone, seasons
 - Members: approve, change roles, link to players, remove
 - Stat visibility
 - Schedule link: last update time, errors, refresh now
 - Archive team (Owner only)
+
+**Team logo:** shown beside the team name on every team page and on Client Home. Owners and Admins select it there, or in settings, to add or change it; settings also has **Remove logo**. Everyone else just sees it. PNG, JPG or WebP; the picture is shrunk before it's sent.
 
 Removing a member removes their access at once, but keeps the stats and notes they entered.
 
