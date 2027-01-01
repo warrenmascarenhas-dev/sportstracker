@@ -3,8 +3,8 @@
 A web app for running a hockey team: roster, schedule, attendance and live game stats.
 Next.js (App Router), React, TypeScript, Tailwind CSS 4, PostgreSQL (Supabase through `pg`, or PGlite inside the app), Zod, Vitest.
 
-This is a local version. Sign-in has no password, so it must not be open to the public or given real
-players' details. See [README.md](README.md).
+This is a local version. It must not be open to the public or given real players' details until the steps in
+[Opening the site](docs/features/sign-up.md#opening-the-site) are done. See [README.md](README.md).
 
 ## Commands
 
@@ -19,6 +19,8 @@ Needs Node.js 22.12 or newer.
 | `npm run typecheck` | Check types |
 | `npm run reset` | Delete local PGlite data. Stop the app first |
 | `npm run db:check` | Check the Supabase connection. Reads only |
+| `npm run signup:code "note"` | Make an owner's sign-up code. Writes to the shared database |
+| `npm run password:link <email>` | Make a password reset link. Writes to the shared database |
 
 There is no linter. Before calling a change finished, run `npm test` and `npm run typecheck`.
 
@@ -28,8 +30,7 @@ preview shows an old build.
 ## Deploying
 
 A push to `main` deploys to https://sportnexiq.vercel.app through `.github/workflows/deploy.yml`, if the tests and
-type check pass. Until the app has real sign-in, keep Vercel Authentication on for all deployments and keep the
-`isLocalRequest` checks in `src/lib/auth.ts`.
+type check pass. Keep Vercel Authentication on for all deployments until the owner decides to open the site.
 
 ## Next.js version
 
@@ -41,7 +42,7 @@ using a Next.js API.
 | Path | Holds |
 |---|---|
 | `src/app/` | Pages and API routes. Team pages are under `t/[team]/` |
-| `src/features/<area>/` | Server actions (`actions.ts`), server code (`server.ts`) and components for teams, roster, schedule, games |
+| `src/features/<area>/` | Server actions (`actions.ts`), server code (`server.ts`) and components for accounts, teams, roster, schedule, games |
 | `src/features/games/client/` | Live trackers, including the offline queue (`store.ts`) |
 | `src/sports/hockey/stats.ts` | Stats engine: every hockey formula |
 | `src/lib/` | Database, sign-in, permissions, team access, time zones, schema |
@@ -68,6 +69,13 @@ Import from `src/` with `@/`.
   only" setting for parents and players, in tables, live views and highlights.
 - Always limit queries to the current team. Don't trust ids sent by the browser.
 
+**Accounts**
+- Passwords are hashed in `src/lib/password.ts` and kept in `user_password`, apart from `users`, because pages load
+  whole `users` rows. Never log or return a password, code or link token; the database holds only their hashes.
+- Only a sign-up code makes someone an owner of a new club. An invite never changes an account that already exists.
+- Picking a sample person needs `testSignInAllowed`: a local request and no `DATABASE_URL`.
+- Claim codes, invites and links with one `update` or `delete ... returning`, inside `inTransaction`.
+
 **Live tracking**
 - Entries are queued on the device and may be sent late or more than once, so applying one twice must
   give the same result (`applyOps` in `src/features/games/server.ts`).
@@ -89,7 +97,7 @@ Import from `src/` with `@/`.
 ## Tests
 
 Tests in `tests/` run against an in-memory database (`DATA_DIR=memory`). Action tests stub only Next.js and
-sign-in.
+sign-in; `account.test.ts` uses the real sign-in.
 
 ## Spec
 
@@ -97,7 +105,7 @@ Start at [docs/README.md](docs/README.md). `docs/product/permissions.md` wins on
 `docs/features/roster-and-stats.md` wins on formulas.
 
 Parts of `docs/technical/` and the build plan describe the intended hosted version (row-level security
-policies, Supabase sign-in and live updates, Playwright). Only the Supabase database is in place. The differences are listed in
+policies, Supabase live updates, Playwright). Only the Supabase database is in place. The differences are listed in
 [README.md](README.md).
 
 Product decisions in `docs/product/decisions.md` are proposed defaults unless marked confirmed.

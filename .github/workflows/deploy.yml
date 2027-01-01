@@ -52,7 +52,7 @@ jobs:
         run: |
           url=$(vercel deploy --prod --yes)
           echo "url=$url" >> "$GITHUB_OUTPUT"
-      # Sign-in has no password yet, so strangers must be stopped by Vercel's own login.
+      # Strangers are stopped by Vercel's own login until the steps in docs/features/sign-up.md are done.
       - name: Check the site is private
         env:
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}

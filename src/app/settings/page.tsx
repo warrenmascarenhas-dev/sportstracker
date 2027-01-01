@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { deleteTeam, saveMySettings, signOut } from "@/features/teams/actions";
+import { signOut } from "@/features/account/actions";
+import { ChangePasswordForm } from "@/features/account/forms";
+import { deleteTeam, saveMySettings } from "@/features/teams/actions";
 import { Flash, Shell, type Search } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
@@ -22,6 +24,7 @@ export default async function MySettings({ searchParams }: { searchParams: Searc
         <p className="muted">Your choices are saved, but this local version doesn't send email or push notifications.</p>
         <button className="btn btn-primary w-full">Save</button>
       </form>
+      <ChangePasswordForm email={user.email} />
       {teams.length > 0 && (
         <section className="card space-y-3">
           <h2>Delete a team</h2>

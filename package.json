@@ -10,6 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "reset": "node scripts/reset.mjs",
+    "signup:code": "node --env-file=.env.local scripts/signup-code.mjs",
+    "password:link": "node --env-file=.env.local scripts/password-link.mjs",
     "db:check": "node --env-file=.env.local scripts/db-check.mjs"
   },
   "dependencies": {

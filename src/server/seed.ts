@@ -1,5 +1,6 @@
 // Made-up sample data for local testing. Runs once, when the database is empty.
 import { randomBytes, randomUUID } from "node:crypto";
+import { hashCode } from "@/features/account/server";
 import type { Db } from "@/lib/db";
 import { gameStatRows, type GameEvent, type Lineup } from "@/sports/hockey/stats";
 
@@ -24,6 +25,9 @@ export async function seed(db: Db) {
   const volunteer = await user("volunteer@demo.test", "Val Volunteer");
   const parent = await user("parent@demo.test", "Pat Parent");
   const player = await user("player@demo.test", "Sam Patel");
+
+  // For trying the sign-up page. Real codes come from npm run signup:code.
+  await db.query("insert into signup_code (code_hash, note, expires_at) values ($1, 'Sample code', now() + interval '10 years')", [hashCode("TEST-TEST-TEST-TEST")]);
 
   const client = await id("insert into client (name) values ($1)", ["Demo Hockey Club"]);
   await db.query("insert into client_owner values ($1,$2)", [client, owner]);

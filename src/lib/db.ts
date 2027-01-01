@@ -5,7 +5,7 @@ import pg from "pg";
 import { schema } from "./schema";
 import { seed } from "@/server/seed";
 
-interface Queryable {
+export interface Queryable {
   query<T>(sql: string, params?: any[]): Promise<{ rows: T[] }>;
 }
 export interface Db extends Queryable {
@@ -91,6 +91,13 @@ export async function q<T = Record<string, any>>(sql: string, params: unknown[] 
 
 export async function one<T = Record<string, any>>(sql: string, params: unknown[] = []): Promise<T | undefined> {
   return (await q<T>(sql, params))[0];
+}
+
+/** Saves everything in `fn` or nothing. Use `tx` for every query inside, and don't call redirect there: it works by throwing. */
+export async function inTransaction<T>(fn: (tx: Queryable) => Promise<T>): Promise<T> {
+  let result!: T;
+  await (await getDb()).transaction(async (tx) => { result = await fn(tx); });
+  return result;
 }
 
 export const isUuid = (v: unknown): v is string =>

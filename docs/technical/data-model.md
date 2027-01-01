@@ -26,6 +26,7 @@ client ─< team ─< season ─< roster_entry >─ player
 | `team_logo` | team, version, type, data |
 | `season` | team, name, starts_on, ends_on |
 | `profile` | user, display_name, notification switches |
+| `user_password`, `session`, `signup_code`, `password_link`, `auth_attempt` | See [sign-up](../features/sign-up.md#database) |
 | `membership` | team, user, roles (list), status: pending / active / removed |
 | `membership_player` | membership, player, relationship: self / parent |
 | `invite` | team, kind: email / code, email, roles, token_hash, expires_at, used_at, revoked_at |

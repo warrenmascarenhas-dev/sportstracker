@@ -19,7 +19,10 @@ npm run build
 npm start
 ```
 
-Then open http://localhost:3000 and pick one of the sample people to sign in as.
+Then open http://localhost:3000 and pick one of the sample people to sign in as. To try the sign-up page, use the
+sample code `TEST-TEST-TEST-TEST`, which works once. `npm run reset` brings it back.
+
+The sample people and sample code exist only in the local database, when `DATABASE_URL` isn't set.
 
 | Command | What it does |
 |---|---|
@@ -43,11 +46,30 @@ One Supabase project holds the data for both this computer and, later, productio
 npm run db:check
 ```
 
-The tables are created the first time the app starts. No sample data is added, so sign in with your own
-email and create a team. Data already in `.data/` is not copied.
+The tables are created the first time the app starts. No sample data is added, so make yourself a sign-up code
+(below), open http://localhost:3000/sign-up and create a team. Data already in `.data/` is not copied.
 
 Because the database is shared, anything changed or deleted on this computer is changed in production.
 `npm test` and `npm run reset` never touch it.
+
+## Accounts and passwords
+
+The app sends no email, so you make codes and links with these commands and send them yourself. They act on the
+shared database, so start the app once first. Each code or link is shown once.
+
+| Command | What it does |
+|---|---|
+| `npm run signup:code "Jamie, Rockets"` | Makes a code for one new owner. Works once, for 14 days |
+| `npm run signup:code list` | Lists the codes made so far and whether they were used |
+| `npm run signup:code cancel <id>` | Cancels an unused code |
+| `npm run password:link jamie@example.com` | Makes a link to choose a new password. Works once, for 24 hours |
+
+- **Coaches, parents and players** don't need a code. They create an account from their invite or the team's join link.
+- **An account from before passwords** needs a password link once.
+- Before sending a password link, check that the request really came from that person. Whoever has it gets the account.
+- Links start with `APP_URL` from `.env.local`, or http://localhost:3000 if it's empty.
+
+How it works, and the steps before opening the site, are in [the sign-up spec](docs/features/sign-up.md).
 
 ## Deploying to Vercel
 
@@ -55,23 +77,22 @@ Every push to `main` runs `.github/workflows/deploy.yml`: the tests and type che
 https://sportnexiq.vercel.app. If a check fails, nothing is deployed.
 
 - **The site is private.** Vercel's own login guards every address (Vercel Authentication, All Deployments).
-  Keep that on until the app has real sign-in. The workflow fails if a stranger could open the site.
-- **Nobody can use the app there yet.** Test sign-in only works on this computer, so the hosted site stops at
-  the sign-in page. It has no database address set.
+  Keep that on until the steps in [Opening the site](docs/features/sign-up.md#opening-the-site) are done. The
+  workflow fails if a stranger could open the site.
+- **Nobody can use the app there yet.** It has no database address set, so the hosted site stops at the sign-in page.
 - **No token is stored in GitHub.** Vercel trusts this repository's `main` branch through the OIDC policy
   `sportnexiq-deploy-from-main`. Renaming or moving the repository breaks it until the policy is updated.
 
 ## This is a local version
 
-Do not open it to the public or enter real players' details: **sign-in has no password.**
-You can only sign in on this computer.
+Do not open it to the public or enter real players' details until the steps in
+[Opening the site](docs/features/sign-up.md#opening-the-site) are done. They include the privacy steps for minors.
 
 Differences from the spec:
 
 | Spec | Here |
 |---|---|
 | Supabase database | Supabase, or PostgreSQL inside the app (PGlite) if none is set |
-| Email link or Google sign-in | Pick a name or type an email |
 | Access enforced by the server and database rules | Server only; the database refuses Supabase's web API |
 | Invite and reminder emails, push notifications | Not sent; invite links are shown to copy |
 | Roster import from CSV, Excel, photos, PDFs, web links | CSV and Excel only |

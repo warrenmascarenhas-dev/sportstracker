@@ -5,6 +5,8 @@
 | Page | Address | Who can open it |
 |---|---|---|
 | Sign in | `/sign-in` | Anyone |
+| Sign up as an owner | `/sign-up` | Anyone; needs a sign-up code |
+| Choose a password | `/password/[token]` | Anyone with the link |
 | Accept invite | `/join/[code]` | Anyone with the code |
 | Client Home | `/home` | Owner |
 | Create team | `/teams/new` | Owner |

@@ -6,7 +6,8 @@
 |---|---|---|
 | Web app and server code | Next.js (App Router) with TypeScript | Pages and server code in one project and one language |
 | Styling | Tailwind CSS | Quick to build consistent, phone-first screens |
-| Database, sign-in, files, live updates | Supabase (PostgreSQL) | One service covers all four; access rules live in the database |
+| Database, files, live updates | Supabase (PostgreSQL) | One service covers all three; access rules live in the database |
+| Sign-in | Built into the app: email and password | See [sign-up](../features/sign-up.md) |
 | Offline storage | IndexedDB, through Dexie | Keeps unsent stats safe if the browser closes |
 | Installable app and push | Web app manifest, service worker, Web Push | Home screen icon and notifications without app stores |
 | Input checks | Zod | The same rules on the device and the server |
@@ -28,7 +29,6 @@ flowchart TB
     subgraph supabase["Supabase"]
         live["Live updates"]
         db[("Database")]
-        auth["Sign-in"]
     end
 
     device <--> server

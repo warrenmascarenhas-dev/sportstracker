@@ -27,7 +27,7 @@ For each table and role, tests confirm what's allowed and what's refused, includ
 
 ## Sign-in and invites
 
-- Sign in by emailed link or Google. The app stores no passwords.
+- Sign in with an email address and password. Only a salted, slow hash of the password is stored; see [sign-up](../features/sign-up.md).
 - Email invites work once, expire after 14 days, and only for the invited address.
 - Only a hash of each invite link is stored.
 - Code attempts are rate-limited, and code users need approval.

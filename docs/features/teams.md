@@ -5,6 +5,7 @@
 - A card for each team: name, sport, current record, next event, and a link to its Team Page
 - **Manage team stats** on each card, opening that team's stat visibility settings
 - **Create a new team**
+- Other teams the Owner is on without owning them, such as one they coach
 
 ## Create a team
 

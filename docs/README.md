@@ -18,6 +18,7 @@ This spec is based on the December 2026 product notes and the flow diagram in [T
 | product | [permissions.md](product/permissions.md) | What each role can see and do |
 | product | [decisions.md](product/decisions.md) | Gaps and conflicts in the notes, the choice made for each, open questions |
 | features | [teams.md](features/teams.md) | Client Home, creating a team, invites, settings |
+| features | [sign-up.md](features/sign-up.md) | Owner sign-up, passwords, sessions, opening the site |
 | features | [roster-and-stats.md](features/roster-and-stats.md) | Roster, stat formulas, line stats, roster import |
 | features | [schedule-and-attendance.md](features/schedule-and-attendance.md) | Calendar, imported schedules, attendance, notifications |
 | features | [live-game.md](features/live-game.md) | Lineups, goals, shots, faceoffs, penalties, dashboard, locking |

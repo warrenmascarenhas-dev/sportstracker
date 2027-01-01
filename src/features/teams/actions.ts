@@ -7,52 +7,26 @@ import { z } from "zod";
 import type { PlayerRow } from "@/features/roster/actions";
 import { playerRow } from "@/features/roster/schema";
 import { upsertPlayer } from "@/features/roster/upsert";
-import { endSession, isLocalRequest, requireUser, startSession, type User } from "@/lib/auth";
+import { requireUser, type User } from "@/lib/auth";
 import { fail, field, requireTeam } from "@/lib/context";
-import { isUuid, one, q } from "@/lib/db";
+import { inTransaction, isUuid, one, q } from "@/lib/db";
+import { isEmail } from "@/lib/email";
 import { can, ROLES, STATS, type Role } from "@/lib/permissions";
 import { isTimeZone } from "@/lib/time";
 import { deleteTeamData } from "./deleteTeam";
-import { hashToken as hash, newInvite } from "./invites";
+import { acceptInviteAs, askToJoin, findJoinTeam, JOIN_ROLES, newInvite } from "./invites";
 import { imageType, MAX_LOGO_BYTES } from "./logo";
 
-const safeNext = (next: string) => (/^\/(?!\/)/.test(next) && !next.includes("\\") ? next : "/");
-const isEmail = (e: string) => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(e);
-
-export async function signIn(form: FormData) {
-  if (!(await isLocalRequest())) fail("/sign-in", "Test sign-in only works on this computer.");
-  const email = field(form, "email").toLowerCase();
-  if (!isEmail(email)) fail("/sign-in", "Enter a valid email address.");
-  const user =
-    (await one<{ id: string }>("select id from users where email = $1", [email])) ??
-    (await one<{ id: string }>("insert into users (email, display_name) values ($1,$2) returning id",
-      [email, field(form, "name") || email.split("@")[0]]));
-  await startSession(user!.id);
-  redirect(safeNext(field(form, "next")));
-}
-
-export async function signOut() {
-  await endSession();
-  redirect("/sign-in");
-}
-
-/** Creates the team and its first season, starting the person's own club if they have none. */
+/** Creates the team and its first season. Only for Owners: a club comes from a sign-up code, never from here. */
 async function insertTeam(user: User, form: FormData): Promise<{ error: string; at: string } | { id: string; seasonId: string; name: string }> {
   const owned = await one<{ client_id: string }>("select client_id from client_owner where user_id = $1", [user.id]);
-  // Someone with no team yet may start their own club. Otherwise only an Owner may add teams.
-  const member = await one("select 1 from membership where user_id = $1 and status <> 'removed'", [user.id]);
-  if (!owned && member) return { at: "/", error: "Only an Owner can create a team." };
+  if (!owned) return { at: "/", error: "Only an Owner can create a team." };
   const name = field(form, "name"), tz = field(form, "time_zone"), season = field(form, "season");
   const start = field(form, "starts_on"), end = field(form, "ends_on");
   if (!name || !season || !start || !end || end < start || !isTimeZone(tz) || field(form, "sport") !== "hockey")
     return { at: "/teams/new", error: "Fill in every field. The season must end after it starts." };
-  let clientId = owned?.client_id;
-  if (!clientId) {
-    clientId = (await one<{ id: string }>("insert into client (name) values ($1) returning id", [`${user.display_name}'s teams`]))!.id;
-    await q("insert into client_owner values ($1,$2)", [clientId, user.id]);
-  }
   const team = (await one<{ id: string }>("insert into team (client_id, name, time_zone, join_code) values ($1,$2,$3,$4) returning id",
-    [clientId, name.slice(0, 80), tz, randomBytes(5).toString("hex")]))!;
+    [owned.client_id, name.slice(0, 80), tz, randomBytes(5).toString("hex")]))!;
   const { id: seasonId } = (await one<{ id: string }>("insert into season (team_id, name, starts_on, ends_on) values ($1,$2,$3,$4) returning id",
     [team.id, season.slice(0, 40), start, end]))!;
   return { id: team.id, seasonId, name: name.slice(0, 80) };
@@ -201,18 +175,9 @@ export async function revokeInvite(teamId: string, inviteId: string) {
 
 export async function acceptInvite(token: string) {
   const user = await requireUser(`/join/${token}`);
-  const invite = await one<{ id: string; team_id: string; roles: Role[] }>(
-    `select id, team_id, roles from invite where token_hash = $1 and email = $2
-       and used_at is null and revoked_at is null and expires_at > now()`, [hash(token), user.email]);
-  if (!invite) fail(`/join/${token}`, "This invite isn't valid for your address.");
-  const membership = (await one<{ id: string }>(`insert into membership (team_id, user_id, roles, status) values ($1,$2,$3,'active')
-           on conflict (team_id, user_id) do update set status = 'active',
-             roles = array(select distinct unnest(case when membership.status = 'active' then membership.roles || excluded.roles else excluded.roles end))
-           returning id`, [invite.team_id, user.id, invite.roles]))!;
-  await q("insert into membership_player select $1, player_id, relationship from invite_player where invite_id = $2 on conflict do nothing",
-    [membership.id, invite.id]);
-  await q("update invite set used_at = now() where id = $1", [invite.id]);
-  redirect(`/t/${invite.team_id}`);
+  const teamId = await inTransaction((tx) => acceptInviteAs(tx, token, user));
+  if (!teamId) fail(`/join/${token}`, "This invite isn't valid for your address.");
+  redirect(`/t/${teamId}`);
 }
 
 export async function newJoinCode(teamId: string, enabled: boolean) {
@@ -223,13 +188,10 @@ export async function newJoinCode(teamId: string, enabled: boolean) {
 
 export async function requestJoin(code: string, form: FormData) {
   const user = await requireUser(`/join/${code}`);
-  const team = await one<{ id: string }>("select id from team where join_code = $1 and archived_at is null", [code]);
+  const team = await findJoinTeam(code);
   const role = field(form, "role");
-  if (!team || !["parent", "player", "contributor"].includes(role)) fail(`/join/${code}`, "That code isn't valid.");
-  await q(`insert into membership (team_id, user_id, roles, status, request_note) values ($1,$2,$3,'pending',$4)
-           on conflict (team_id, user_id) do update set roles = excluded.roles, status = 'pending', request_note = excluded.request_note
-           where membership.status <> 'active'`,
-    [team.id, user.id, [role], field(form, "player_name").slice(0, 100)]);
+  if (!team || !JOIN_ROLES.includes(role)) fail(`/join/${code}`, "That code isn't valid.");
+  await inTransaction((tx) => askToJoin(tx, team.id, user.id, role, field(form, "player_name")));
   redirect(`/join/${code}?sent=1`);
 }
 

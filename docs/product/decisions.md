@@ -30,6 +30,9 @@ The product notes left some gaps and contained a few conflicts. This page record
 | 22 | Ending periods (**confirmed**) | No separate "start period" step wanted | Period 1 end, Period 2 end, then Game ended or OT |
 | 23 | After Game ended (**confirmed**) | What stays open | Only Game notes, with Submit and close to finish |
 | 24 | Who closes, and mistakes | Not stated | Owner or Admin submits; they can still correct stats with a reason |
+| 25 | Sign-in (**confirmed**) | Not stated | Email and password, kept in our database. See [sign-up](../features/sign-up.md) |
+| 26 | Who can become an owner (**confirmed**) | Not stated | People given a sign-up code. Everyone else joins by invite or join link |
+| 27 | Email checking and resets (**confirmed**) | Not stated | None for now; reset links are made with a command |
 
 ## Open questions
 

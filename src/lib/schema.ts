@@ -9,6 +9,41 @@ create table if not exists users (
   notify_events boolean not null default true,
   created_at timestamptz not null default now()
 );
+-- Kept apart from users, because pages load whole users rows.
+create table if not exists user_password (
+  user_id uuid primary key references users on delete cascade,
+  hash text not null,
+  changed_at timestamptz not null default now()
+);
+create table if not exists session (
+  token_hash text primary key,
+  user_id uuid not null references users on delete cascade,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
+create index if not exists session_by_user on session (user_id);
+create table if not exists signup_code (
+  id uuid primary key default gen_random_uuid(),
+  code_hash text not null unique,
+  note text not null default '',
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  used_by uuid references users on delete set null,
+  revoked_at timestamptz
+);
+create table if not exists password_link (
+  token_hash text primary key,
+  user_id uuid not null references users on delete cascade,
+  expires_at timestamptz not null
+);
+create table if not exists auth_attempt (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('sign_in_email','sign_in_ip','signup_ip','join_ip')),
+  key text not null,
+  at timestamptz not null default now()
+);
+create index if not exists auth_attempt_lookup on auth_attempt (kind, key, at);
 create table if not exists client (
   id uuid primary key default gen_random_uuid(),
   name text not null
