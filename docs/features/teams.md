@@ -11,6 +11,8 @@
 1. **Sport:** Hockey can be selected. Baseball, Soccer and Basketball are shown as "Coming soon" and disabled.
 2. **Team name**, time zone, and season name with start and end dates.
 3. **Invite people** (can be skipped): paste or upload email addresses, or generate an invite code.
+
+**Roster spreadsheet.** The create page also takes an optional Excel (.xlsx) or CSV file, so the roster is added with the team. The Owner checks the column matching and a preview first. If there are columns headed "email", each is marked as a parent's or the player's (or left out), and an option creates an invite link for every address. Each link is shown once with **Email** (opens a written message in the Owner's mail app) and **Copy link**. Accepting it also links the person to their players. The app doesn't send the email itself.
 4. **Schedule** (can be skipped): paste a calendar link, or add events by hand later.
 
 The team exists after step 2. Leaving during step 3 or 4 loses nothing.

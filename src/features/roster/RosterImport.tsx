@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { importPlayers } from "./actions";
-import { FIELDS, parseCsv, toPlayer } from "./csv";
+import { FIELDS } from "./csv";
+import { matchColumns, playersIn, readTable, rowProblem } from "./sheet";
 
 export function RosterImport({ teamId, existing }: { teamId: string; existing: string[] }) {
   const [rows, setRows] = useState<string[][]>([]);
@@ -13,24 +14,17 @@ export function RosterImport({ teamId, existing }: { teamId: string; existing: s
   async function load(file: File) {
     setResult("");
     try {
-      let table: string[][];
-      if (/\.xlsx$/i.test(file.name)) {
-        const { readSheet } = await import("read-excel-file/browser");
-        table = (await readSheet(file)).map((r) => r.map((c) => String(c ?? "")));
-      } else table = parseCsv(await file.text());
+      const table = await readTable(file);
       if (table.length < 2) return setResult("That file needs a header row and at least one player.");
       setRows(table);
-      setMap(Object.fromEntries(FIELDS.map(([key, , match]) => [key, table[0].findIndex((h) => match.test(h.trim()))])));
+      setMap(matchColumns(table[0]));
     } catch {
       setResult("That file couldn't be read. Use a .csv or .xlsx file.");
     }
   }
 
-  const players = rows.slice(1).map((r) => toPlayer((f) => r[map[f] ?? -1] ?? ""));
-  const numbers = players.map((p) => p.jersey_number);
-  const problem = (p: (typeof players)[number]) =>
-    !p.first_name || !p.last_name ? "Missing name" : !p.position ? "Missing position"
-      : p.jersey_number != null && numbers.indexOf(p.jersey_number) !== numbers.lastIndexOf(p.jersey_number) ? "Duplicate number" : "";
+  const players = playersIn(rows, map);
+  const problem = (p: (typeof players)[number]) => rowProblem(p, players);
   const valid = players.filter((p) => !problem(p));
 
   async function save() {

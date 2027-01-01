@@ -1,18 +1,22 @@
 "use server";
 
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { endSession, isLocalRequest, requireUser, startSession } from "@/lib/auth";
+import { z } from "zod";
+import type { PlayerRow } from "@/features/roster/actions";
+import { playerRow } from "@/features/roster/schema";
+import { upsertPlayer } from "@/features/roster/upsert";
+import { endSession, isLocalRequest, requireUser, startSession, type User } from "@/lib/auth";
 import { fail, field, requireTeam } from "@/lib/context";
 import { isUuid, one, q } from "@/lib/db";
 import { can, ROLES, STATS, type Role } from "@/lib/permissions";
 import { isTimeZone } from "@/lib/time";
 import { deleteTeamData } from "./deleteTeam";
+import { hashToken as hash, newInvite } from "./invites";
 import { imageType, MAX_LOGO_BYTES } from "./logo";
 
 const safeNext = (next: string) => (/^\/(?!\/)/.test(next) && !next.includes("\\") ? next : "/");
-const hash = (t: string) => createHash("sha256").update(t).digest("hex");
 const isEmail = (e: string) => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(e);
 
 export async function signIn(form: FormData) {
@@ -32,16 +36,16 @@ export async function signOut() {
   redirect("/sign-in");
 }
 
-export async function createTeam(form: FormData) {
-  const user = await requireUser();
+/** Creates the team and its first season, starting the person's own club if they have none. */
+async function insertTeam(user: User, form: FormData): Promise<{ error: string; at: string } | { id: string; seasonId: string; name: string }> {
   const owned = await one<{ client_id: string }>("select client_id from client_owner where user_id = $1", [user.id]);
   // Someone with no team yet may start their own club. Otherwise only an Owner may add teams.
   const member = await one("select 1 from membership where user_id = $1 and status <> 'removed'", [user.id]);
-  if (!owned && member) fail("/", "Only an Owner can create a team.");
+  if (!owned && member) return { at: "/", error: "Only an Owner can create a team." };
   const name = field(form, "name"), tz = field(form, "time_zone"), season = field(form, "season");
   const start = field(form, "starts_on"), end = field(form, "ends_on");
   if (!name || !season || !start || !end || end < start || !isTimeZone(tz) || field(form, "sport") !== "hockey")
-    fail("/teams/new", "Fill in every field. The season must end after it starts.");
+    return { at: "/teams/new", error: "Fill in every field. The season must end after it starts." };
   let clientId = owned?.client_id;
   if (!clientId) {
     clientId = (await one<{ id: string }>("insert into client (name) values ($1) returning id", [`${user.display_name}'s teams`]))!.id;
@@ -49,8 +53,54 @@ export async function createTeam(form: FormData) {
   }
   const team = (await one<{ id: string }>("insert into team (client_id, name, time_zone, join_code) values ($1,$2,$3,$4) returning id",
     [clientId, name.slice(0, 80), tz, randomBytes(5).toString("hex")]))!;
-  await q("insert into season (team_id, name, starts_on, ends_on) values ($1,$2,$3,$4)", [team.id, season.slice(0, 40), start, end]);
+  const { id: seasonId } = (await one<{ id: string }>("insert into season (team_id, name, starts_on, ends_on) values ($1,$2,$3,$4) returning id",
+    [team.id, season.slice(0, 40), start, end]))!;
+  return { id: team.id, seasonId, name: name.slice(0, 80) };
+}
+
+export async function createTeam(form: FormData) {
+  const team = await insertTeam(await requireUser(), form);
+  if ("error" in team) fail(team.at, team.error);
   redirect(`/t/${team.id}/settings?message=${encodeURIComponent("Team created. Invite people and add a schedule below, or skip for now.")}`);
+}
+
+const sheetLinks = z.array(z.object({ email: z.string().max(200).refine(isEmail), role: z.enum(["parent", "player"]), player: z.number().int().min(0) })).max(400);
+
+export interface SheetTeam {
+  id: string; name: string; saved: number; errors: string[];
+  invites: { email: string; token: string; roles: Role[]; players: string[] }[];
+}
+
+/** A new team with its roster from a spreadsheet. `links` says whose email goes with which row of `rows`. */
+export async function createTeamFromSheet(form: FormData, rows: PlayerRow[], links: z.infer<typeof sheetLinks>): Promise<SheetTeam | { error: string }> {
+  const user = await requireUser();
+  const players = z.array(playerRow).max(100).safeParse(rows), emails = sheetLinks.safeParse(links);
+  if (!players.success || !emails.success) return { error: "Some rows in the spreadsheet can't be used. Check the names, numbers and email addresses." };
+  const team = await insertTeam(user, form);
+  if ("error" in team) return { error: team.error };
+
+  const errors: string[] = [];
+  const ids: (string | null)[] = [];
+  for (const p of players.data) {
+    try { ids.push(await upsertPlayer(team.id, team.seasonId, p)); }
+    catch (e) { ids.push(null); errors.push((e as Error).message); }
+  }
+
+  // One link per address, even when it's on several rows.
+  const byEmail = new Map<string, typeof emails.data>();
+  for (const link of emails.data)
+    if (ids[link.player]) byEmail.set(link.email.toLowerCase(), [...(byEmail.get(link.email.toLowerCase()) ?? []), link]);
+  if (byEmail.size > 100) errors.push("Only the first 100 email addresses got an invite link.");
+  const invites: SheetTeam["invites"] = [];
+  for (const [email, mine] of [...byEmail].slice(0, 100)) {
+    const roles = [...new Set<Role>(mine.map((l) => l.role))];
+    const { id, token } = await newInvite(team.id, email, roles);
+    for (const l of mine)
+      await q("insert into invite_player values ($1,$2,$3) on conflict do nothing", [id, ids[l.player], l.role === "player" ? "self" : "parent"]);
+    const names = [...new Set(mine.map((l) => `${players.data[l.player].first_name} ${players.data[l.player].last_name}`))];
+    invites.push({ email, token, roles, players: names });
+  }
+  return { id: team.id, name: team.name, saved: new Set(ids.filter(Boolean)).size, errors, invites };
 }
 
 export async function saveTeam(teamId: string, form: FormData) {
@@ -118,11 +168,7 @@ export async function createInvites(teamId: string, form: FormData) {
   if (!good.length) fail(`/t/${teamId}/settings`, "No valid email addresses found.");
   const links: string[] = [];
   for (const email of good) {
-    const token = randomBytes(24).toString("base64url");
-    await q("update invite set revoked_at = now() where team_id = $1 and email = $2 and used_at is null", [teamId, email]);
-    await q("insert into invite (team_id, email, roles, token_hash, expires_at) values ($1,$2,$3,$4, now() + interval '14 days')",
-      [teamId, email, roles, hash(token)]);
-    links.push(`${email}|${token}`);
+    links.push(`${email}|${(await newInvite(teamId, email, roles)).token}`);
   }
   // No email service is connected locally, so the links are shown once for copying.
   const skipped = all.length - good.length;
@@ -142,10 +188,12 @@ export async function acceptInvite(token: string) {
     `select id, team_id, roles from invite where token_hash = $1 and email = $2
        and used_at is null and revoked_at is null and expires_at > now()`, [hash(token), user.email]);
   if (!invite) fail(`/join/${token}`, "This invite isn't valid for your address.");
-  await q(`insert into membership (team_id, user_id, roles, status) values ($1,$2,$3,'active')
+  const membership = (await one<{ id: string }>(`insert into membership (team_id, user_id, roles, status) values ($1,$2,$3,'active')
            on conflict (team_id, user_id) do update set status = 'active',
-             roles = array(select distinct unnest(case when membership.status = 'active' then membership.roles || excluded.roles else excluded.roles end))`,
-    [invite.team_id, user.id, invite.roles]);
+             roles = array(select distinct unnest(case when membership.status = 'active' then membership.roles || excluded.roles else excluded.roles end))
+           returning id`, [invite.team_id, user.id, invite.roles]))!;
+  await q("insert into membership_player select $1, player_id, relationship from invite_player where invite_id = $2 on conflict do nothing",
+    [membership.id, invite.id]);
   await q("update invite set used_at = now() where id = $1", [invite.id]);
   redirect(`/t/${invite.team_id}`);
 }

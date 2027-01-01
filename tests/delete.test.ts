@@ -16,7 +16,7 @@ import { getDb, one, q } from "@/lib/db";
 import { seed } from "@/server/seed";
 import * as teams from "@/features/teams/actions";
 
-const TABLES = ["team", "season", "membership", "membership_player", "player", "roster_entry", "invite", "stat_visibility", "team_logo",
+const TABLES = ["team", "season", "membership", "membership_player", "player", "roster_entry", "invite", "invite_player", "stat_visibility", "team_logo",
   "opponent", "calendar_source", "event", "attendance", "game", "tracker_assignment", "game_event", "game_note", "player_game_stats", "change_log"];
 const counts = async () => Object.fromEntries(await Promise.all(TABLES.map(async (t) => [t, (await one<{ n: number }>(`select count(*)::int as n from ${t}`))!.n])));
 const run = async (p: Promise<unknown>) => {
@@ -36,6 +36,7 @@ beforeAll(async () => {
   await q("insert into team_logo (team_id, type, data) values ($1,'image/png',$2)", [team, new Uint8Array([1])]);
   await q("insert into calendar_source (team_id, url) values ($1,'https://example.com/c.ics')", [team]);
   await q("insert into invite (team_id, email, roles, token_hash, expires_at) values ($1,'a@demo.test','{coach}','x', now())", [team]);
+  await q("insert into invite_player select id, $1, 'parent' from invite where token_hash = 'x'", [player]);
   await q("insert into stat_visibility values ($1,'plus',true)", [team]);
   await q("insert into attendance (event_id, player_id, answer) values ($1,$2,'yes') on conflict do nothing", [game.event_id, player]);
   await q("insert into tracker_assignment values ($1,'shots',$2)", [game.id, user]);

@@ -16,6 +16,7 @@ import { getDb, one, q } from "@/lib/db";
 import { seed } from "@/server/seed";
 import { GET as getLogo } from "@/app/api/teams/[team]/logo/route";
 import * as teams from "@/features/teams/actions";
+import { emailColumns, emailsIn, matchColumns, playersIn, rowProblem } from "@/features/roster/sheet";
 import * as roster from "@/features/roster/actions";
 import * as schedule from "@/features/schedule/actions";
 import * as games from "@/features/games/actions";
@@ -95,6 +96,43 @@ describe("teams and invites", () => {
     await become("admin@demo.test");
     await teams.removeLogo(team);
     expect((await open()).status).toBe(404);
+  });
+
+  it("creates a team from a spreadsheet and links each invited person to their players", async () => {
+    const team = { name: "Sheet Team", time_zone: "America/Toronto", season: "26-27", starts_on: "2026-08-01", ends_on: "2027-05-31", sport: "hockey" };
+    const table = [
+      ["First name", "Last name", "Number", "Position", "Parent Email", "Player Email"],
+      ["Ann", "Lee", "4", "D", "Mum@demo.test; dad@demo.test", ""],
+      ["Ben", "Lee", "9", "Center", "mum@demo.test", "ben@demo.test"],
+      ["Cat", "Ray", "9", "LW", "cat@demo.test", ""],
+      ["Dee", "Fox", "", "", "dee@demo.test", ""],
+    ];
+    expect(emailColumns(table[0]).map((c) => c.role)).toEqual(["parent", "player"]);
+    const all = playersIn(table, matchColumns(table[0]));
+    expect(all.map((p) => rowProblem(p, all))).toEqual(["", "Duplicate number", "Duplicate number", "Missing position"]);
+
+    table[3][2] = "11";
+    const rows = playersIn(table, matchColumns(table[0])).slice(0, 3);
+    const links = rows.flatMap((_, player) => emailColumns(table[0]).flatMap((c) => emailsIn(table[player + 1][c.column]).map((email) => ({ email, role: c.role, player }))));
+
+    await become("admin@demo.test");
+    expect(await teams.createTeamFromSheet(form(team), rows, links)).toEqual({ error: "Only an Owner can create a team." });
+    await become("owner@demo.test");
+    const made = await teams.createTeamFromSheet(form(team), rows, links);
+    if ("error" in made) throw new Error(made.error);
+    expect(made).toMatchObject({ saved: 3, errors: [] });
+    expect(made.invites.map((i) => i.email).sort()).toEqual(["ben@demo.test", "cat@demo.test", "dad@demo.test", "mum@demo.test"]);
+
+    const mum = made.invites.find((i) => i.email === "mum@demo.test")!;
+    expect(mum.players).toEqual(["Ann Lee", "Ben Lee"]);
+    await become("mum@demo.test");
+    expect(await run(teams.acceptInvite(mum.token))).toBe(`/t/${made.id}`);
+    expect((await loadAccess(state.user, made.id))!.playerIds).toHaveLength(2);
+    await become("ben@demo.test");
+    await run(teams.acceptInvite(made.invites.find((i) => i.email === "ben@demo.test")!.token));
+    expect(await q("select relationship from membership_player mp join membership m on m.id = mp.membership_id where m.user_id = $1", [state.user.id]))
+      .toEqual([{ relationship: "self" }]);
+    await q("update team set archived_at = now() where id = $1", [made.id]);
   });
 
   it("holds code users until approved", async () => {

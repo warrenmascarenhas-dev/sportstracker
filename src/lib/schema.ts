@@ -94,6 +94,13 @@ create table if not exists invite (
   used_at timestamptz,
   revoked_at timestamptz
 );
+-- Players a person is linked to when they accept, such as a parent's children from a roster spreadsheet.
+create table if not exists invite_player (
+  invite_id uuid not null references invite on delete cascade,
+  player_id uuid not null references player,
+  relationship text not null check (relationship in ('self','parent')),
+  primary key (invite_id, player_id)
+);
 create table if not exists stat_visibility (
   team_id uuid not null references team,
   stat_key text not null,
