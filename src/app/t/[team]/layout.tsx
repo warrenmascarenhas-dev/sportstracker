@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LiveLink, TeamNav } from "@/components/TeamNav";
+import { BrandLogo } from "@/components/ui";
 import { LogoUpload, TeamLogo } from "@/features/teams/TeamLogo";
 import { teamContext } from "@/lib/context";
 import { one } from "@/lib/db";
@@ -34,6 +35,7 @@ export default async function TeamLayout({ children, params }: { children: React
       <div className="mx-auto max-w-4xl px-4 pt-5 pb-28 sm:pb-10">
         {live && <LiveLink href={`${base}/games/${live.id}`} opponent={live.name} />}
         <main className="space-y-4">{children}</main>
+        <footer className="mt-10 flex justify-center"><BrandLogo className="h-6" /></footer>
       </div>
     </>
   );

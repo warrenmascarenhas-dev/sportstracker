@@ -41,5 +41,5 @@ None of these blocks Phase 1.
 | Is this for one team first, or for paying customers from the start? | Launch | One team first; the design already keeps clients separate |
 | Which website holds the team schedule? | Phase 2 | It offers a calendar (iCal) link |
 | What age are the players, and where do they live? | Real player data is entered | Some are under 13, so strict privacy rules apply |
-| What is the product name? | Launch | "Sports Tracker" |
+| What is the product name? | Launch | "SportNexIQ" |
 | How does the league record overtime losses? | Phase 4 | Wins, losses, ties and overtime losses |

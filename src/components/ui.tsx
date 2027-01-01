@@ -18,12 +18,21 @@ export function ResultBadge({ result }: { result: Result }) {
   return <span className={`result result-${result}`} title={RESULTS[result]} aria-label={RESULTS[result]}>{result}</span>;
 }
 
-export function Shell({ title, userName, children }: { title: string; userName?: string; children: React.ReactNode }) {
+/** The full logo, for dark backgrounds. */
+export const BrandLogo = ({ className }: { className: string }) => <img src="/brand/sportnexiq-logo.svg" alt="SportNexIQ" width={641} height={96} className={`w-auto ${className}`} />;
+
+/** A page outside a team. Without a title, the logo is the heading. */
+export function Shell({ title, userName, children }: { title?: string; userName?: string; children: React.ReactNode }) {
   return (
     <>
       <header className="topbar">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-6">
-          <h1>{title}</h1>
+          {title ? (
+            <div className="flex min-w-0 items-center gap-3">
+              <Link href="/" className="shrink-0"><img src="/brand/sportnexiq-mark.svg" alt="SportNexIQ home" width={36} height={36} /></Link>
+              <h1>{title}</h1>
+            </div>
+          ) : <h1><BrandLogo className="h-10 sm:h-12" /></h1>}
           {userName && <Link className="link text-sm" href="/settings">{userName}</Link>}
         </div>
       </header>

@@ -1,4 +1,4 @@
-# Sports Tracker
+# SportNexIQ
 
 A web app for running a hockey team: roster, schedule, attendance and live game stats.
 The full spec is in [docs](docs/README.md).

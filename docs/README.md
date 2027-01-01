@@ -1,4 +1,4 @@
-# Sports Tracker: web app spec
+# SportNexIQ: web app spec
 
 A web app for running a sports team: roster, schedule, attendance and live game stats. Hockey is the first sport. Baseball, soccer and basketball appear as "coming soon".
 

@@ -5,14 +5,14 @@ import { isLocalRequest } from "@/lib/auth";
 
 export default async function SignIn({ searchParams }: { searchParams: Search }) {
   const { next = "/", error } = await searchParams;
-  if (!(await isLocalRequest())) return <Shell title="Sports Tracker"><p className="card">Test sign-in only works on this computer.</p></Shell>;
+  if (!(await isLocalRequest())) return <Shell><p className="card">Test sign-in only works on this computer.</p></Shell>;
   const users = await q<{ email: string; display_name: string; role: string }>(
     `select u.email, u.display_name,
        coalesce((select 'owner' from client_owner c where c.user_id = u.id limit 1),
                 (select array_to_string(roles, ', ') from membership m where m.user_id = u.id and status = 'active' limit 1), 'no team') as role
      from users u order by u.created_at limit 20`);
   return (
-    <Shell title="Sports Tracker">
+    <Shell>
       <Flash error={error} />
       <p className="error">Local test sign-in: no password. Sample people and teams are made up.</p>
       <div className="card space-y-2">

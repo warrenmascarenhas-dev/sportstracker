@@ -21,7 +21,7 @@ export function SheetInvites({ team }: { team: SheetTeam }) {
           {local && <p className="error">These links only work on this computer until the app is online.</p>}
           {team.invites.map((i) => {
             const link = `${window.location.origin}/join/${i.token}`;
-            const subject = `Join ${team.name} on Sports Tracker`;
+            const subject = `Join ${team.name} on SportNexIQ`;
             const body = `You're invited to follow ${team.name}.\n\nOpen this link and sign in with ${i.email}:\n${link}\n\nThe link works once and expires in 14 days.`;
             return (
               <div key={i.token} className="space-y-2 border-t border-line pt-3">
