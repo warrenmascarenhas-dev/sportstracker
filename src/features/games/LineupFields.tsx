@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FORWARD_SPOTS } from "./forwards";
 
 interface Skater { id: string; label: string }
 
@@ -23,7 +24,17 @@ export function LineupFields({ skaters, lines, pairs }: { skaters: Skater[]; lin
     <div className="card space-y-2">
       <h2>Forward lines</h2>
       {[0, 1, 2, 3].map((n) => (
-        <div key={n}><span className="muted">Line {n + 1}</span><div className="grid grid-cols-3 gap-2">{[0, 1, 2].map((i) => slot(`line${n}-${i}`, `Line ${n + 1}, forward ${i + 1}`))}</div></div>
+        <div key={n}>
+          <span className="muted">Line {n + 1}</span>
+          <div className="grid grid-cols-3 gap-2">
+            {FORWARD_SPOTS.map((spot, i) => (
+              <div key={spot}>
+                <p className="mt-1 text-center text-sm font-bold text-lilac" aria-hidden="true">{spot}</p>
+                {slot(`line${n}-${i}`, `Line ${n + 1}, ${spot}`)}
+              </div>
+            ))}
+          </div>
+        </div>
       ))}
       <h2>Defense pairs</h2>
       {[0, 1, 2].map((n) => (

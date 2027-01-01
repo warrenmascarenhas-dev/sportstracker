@@ -1,40 +1,60 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import type { Milestone } from "@/sports/hockey/stats";
+import { endLabel, placeLabels } from "./momentumLabels";
 import { periodName } from "./types";
 
 const describe = (m: Milestone) =>
   m.kind === "goal" ? `${m.side === "us" ? "Goal for us" : "Goal against us"}, ${m.score.us}–${m.score.them}, ${periodName(m.period)}`
     : m.kind === "game" ? `Game end, ${m.score.us}–${m.score.them}` : `${periodName(m.period)} end, ${m.score.us}–${m.score.them}`;
-const shortEnd = (m: Milestone) => (m.kind === "game" ? "Game end" : m.period <= 3 ? `P${m.period} end` : m.period === 4 ? "OT end" : `OT${m.period - 3} end`);
+
+const GOAL_WIDTH = 52, GOAL_ROW = 24, END_ROW = 18;
+/** Room for bold capitals at the small text size. */
+const textWidth = (text: string) => text.length * 8;
 
 export function Momentum({ points, milestones }: { points: { t: number; v: number }[]; milestones: Milestone[] }) {
+  // Labels are placed by the chart's real width, so they only stack when they'd overlap.
+  const chart = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(300);
+  useEffect(() => {
+    const watch = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    watch.observe(chart.current!);
+    return () => watch.disconnect();
+  }, []);
+
   const maxT = Math.max(points.at(-1)?.t ?? 0, 60_000);
   const maxV = Math.max(2, ...points.map((p) => Math.abs(p.v)));
   const x = (t: number) => (t / maxT) * 300;
-  const left = (t: number) => `${((t / maxT) * 100).toFixed(2)}%`;
+  const pixel = (t: number) => (t / maxT) * width;
   const line = points.map((p) => `${x(p.t).toFixed(1)},${(40 - (p.v / maxV) * 36).toFixed(1)}`).join(" ");
   const now = points.at(-1)?.v ?? 0;
   const state = Math.abs(now) < 0.3 ? "Even" : now > 0 ? "With us" : "With them";
 
   const goals = milestones.filter((m) => m.kind === "goal");
-  // Labels that would touch the one before drop to the next row.
-  const rows: number[] = [];
-  const ends = milestones.filter((m) => m.kind !== "goal").map((m) => {
-    const at = (m.t / maxT) * 100;
-    const free = rows.findIndex((last) => at - last >= 20);
-    const row = free < 0 ? rows.length : free;
-    rows[row] = at;
-    return { ...m, row, shift: at < 10 ? "0" : at > 90 ? "-100%" : "-50%" };
-  });
+  const ends = milestones.filter((m) => m.kind !== "goal");
+  // The chart has 10px of space either side that labels may use.
+  const endSpots = placeLabels(ends.map((m) => ({ x: pixel(m.t), width: textWidth(endLabel(m)) })), -10, width + 10);
+  const rowsIn = (spots: { row: number }[]) => Math.max(0, ...spots.map((s) => s.row + 1));
 
-  /** Each goal is numbered for its team, so ours reads 1, 2, 3 along the top. */
-  const lane = (side: "us" | "them") => goals.some((g) => g.side === side) && (
-    <div className="relative mx-2.5 h-6" aria-hidden="true">
-      {goals.filter((g) => g.side === side).map((g) => (
-        <span key={g.id} title={describe(g)} style={{ left: left(g.t) }}
-          className={`absolute grid size-5 -translate-x-1/2 place-items-center rounded-full text-xs font-bold text-white tabular-nums ring-2 ring-card ${side === "us" ? "bg-brand" : "bottom-0 bg-blue"}`}>{g.score[side]}</span>
-      ))}
-    </div>
-  );
+  /** Each goal is numbered for its team. Ours stack upwards from the top, theirs downwards from the bottom. */
+  const lane = (side: "us" | "them") => {
+    const mine = goals.filter((g) => g.side === side);
+    if (!mine.length) return null;
+    const spots = placeLabels(mine.map((g) => ({ x: pixel(g.t), width: GOAL_WIDTH })), -10, width + 10);
+    const edge = side === "us" ? "bottom" : "top";
+    return (
+      <div className="relative mx-2.5" style={{ height: rowsIn(spots) * GOAL_ROW }} aria-hidden="true">
+        {mine.map((g, i) => spots[i].row > 0 && (
+          <span key={g.id} className={`absolute w-px ${side === "us" ? "bg-brand" : "bg-blue"}`} style={{ left: pixel(g.t), [edge]: 0, height: spots[i].row * GOAL_ROW }} />
+        ))}
+        {mine.map((g, i) => (
+          <span key={g.id} title={describe(g)} style={{ left: spots[i].left, width: GOAL_WIDTH, [edge]: spots[i].row * GOAL_ROW + 2 }}
+            className={`absolute flex h-5 items-center justify-center rounded-full text-xs font-bold whitespace-nowrap text-white tabular-nums ring-2 ring-card ${side === "us" ? "bg-brand" : "bg-blue"}`}>Goal {g.score[side]}</span>
+        ))}
+      </div>
+    );
+  };
 
   return (
     <div className="card">
@@ -43,7 +63,7 @@ export function Momentum({ points, milestones }: { points: { t: number; v: numbe
         <span className="muted">{state}</span>
       </p>
       {lane("us")}
-      <div className="mx-2.5">
+      <div ref={chart} className="mx-2.5">
         <svg viewBox="0 0 300 80" className="block w-full overflow-visible" role="img" aria-label={`Momentum chart. ${state}.`}>
           <line x1="0" x2="300" y1="40" y2="40" stroke="currentColor" opacity="0.3" strokeDasharray="4 4" />
           {ends.map((m) => (
@@ -64,17 +84,17 @@ export function Momentum({ points, milestones }: { points: { t: number; v: numbe
       </div>
       {lane("them")}
       {ends.length > 0 && (
-        <div className="relative mx-2.5 mt-1" style={{ height: `${rows.length * 1.125}rem` }} aria-hidden="true">
-          {ends.map((m) => (
-            <span key={m.id} title={describe(m)} style={{ left: left(m.t), top: `${m.row * 1.125}rem`, transform: `translateX(${m.shift})` }}
-              className={`absolute text-xs whitespace-nowrap ${m.kind === "game" ? "font-bold" : "text-soft"}`}>{shortEnd(m)}</span>
+        <div className="relative mx-2.5 mt-1" style={{ height: rowsIn(endSpots) * END_ROW }} aria-hidden="true">
+          {ends.map((m, i) => (
+            <span key={m.id} title={describe(m)} style={{ left: endSpots[i].left, top: endSpots[i].row * END_ROW, width: textWidth(endLabel(m)) }}
+              className={`absolute text-center text-xs font-bold whitespace-nowrap ${m.kind === "game" ? "" : "text-soft"}`}>{endLabel(m)}</span>
           ))}
         </div>
       )}
       <ol className="sr-only">{milestones.map((m) => <li key={m.id}>{describe(m)}</li>)}</ol>
       <p className="muted mt-2">
         Above the line, in purple: more of the recent shots are ours. Below, in blue: theirs.
-        {goals.length > 0 && " Circles are goals, numbered for each team."}
+        {goals.length > 0 && " Goals are numbered for each team."}
       </p>
     </div>
   );

@@ -40,6 +40,8 @@ export interface GameEvent {
 export interface Lineup {
   dressed: string[];
   lines: string[][];
+  /** The same lines as LW, C, RW, with "" for an empty spot. Only the lineup form uses it. */
+  spots?: string[][];
   pairs: string[][];
   pastUnits?: { kind: "line" | "pair"; players: string[] }[];
 }

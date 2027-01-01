@@ -39,6 +39,8 @@ export async function saveSetup(teamId: string, gameId: string, form: FormData) 
     return ids;
   };
   const lines = [0, 1, 2, 3].map((n) => unit(`line${n}`, 3)).filter((u) => u.length);
+  // Remember which spot each forward was in, so a short line doesn't slide over.
+  const spots = [0, 1, 2, 3].map((n) => [0, 1, 2].map((i) => field(form, `line${n}-${i}`))).filter((u) => u.some(Boolean));
   const pairs = [0, 1, 2].map((n) => unit(`pair${n}`, 2)).filter((u) => u.length);
 
   // Keep lines that were changed mid-game so their goals still count.
@@ -46,7 +48,7 @@ export async function saveSetup(teamId: string, gameId: string, form: FormData) 
   const pastUnits = [...(old?.pastUnits ?? [])];
   if (old && game.stage !== "scheduled")
     pastUnits.push(...old.lines.map((p) => ({ kind: "line" as const, players: p })), ...old.pairs.map((p) => ({ kind: "pair" as const, players: p })));
-  const lineup: Lineup = { dressed, lines, pairs, pastUnits };
+  const lineup: Lineup = { dressed, lines, spots, pairs, pastUnits };
   await q("update game set lineup = $2 where id = $1", [gameId, lineup]);
 
   if (can(ctx.roles, "game.assign")) {

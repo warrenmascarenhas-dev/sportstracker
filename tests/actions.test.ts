@@ -19,6 +19,7 @@ import * as teams from "@/features/teams/actions";
 import * as roster from "@/features/roster/actions";
 import * as schedule from "@/features/schedule/actions";
 import * as games from "@/features/games/actions";
+import { arrangeForwards } from "@/features/games/forwards";
 import { gameRosterRows, rosterRows } from "@/features/roster/server";
 import { loadGame } from "@/features/games/server";
 import { seasonTotals } from "@/features/stats";
@@ -143,6 +144,14 @@ describe("roster, schedule and attendance", () => {
 });
 
 describe("running a game", () => {
+  it("keeps each forward under LW, C or RW", () => {
+    const position: Record<string, string> = { c: "C", l: "LW", r: "RW", d: "D", c2: "C" };
+    const arrange = (line: string[]) => arrangeForwards(line, (id) => position[id]);
+    expect(arrange(["c", "l", "r"])).toEqual(["l", "c", "r"]);
+    expect(arrange(["c", "r"])).toEqual(["", "c", "r"]);
+    expect(arrange(["c", "c2", "d"])).toEqual(["c2", "c", "d"]);
+  });
+
   it("goes from lineup to locked and updates season totals", async () => {
     await become("coach@demo.test");
     const game = (await one("select g.id from game g join event e on e.id = g.event_id where g.stage = 'scheduled' and g.team_id = $1 order by e.starts_at limit 1", [team]))!.id;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { endLabel, placeLabels } from "@/features/games/momentumLabels";
 import { can, canRecord, visibleStats } from "@/lib/permissions";
 import { computeGame, faceoffZones, gameResult, momentum, pct, plusMinusEffect, type GameEvent } from "@/sports/hockey/stats";
 
@@ -108,6 +109,19 @@ describe("stats engine", () => {
     const played = [["goal", "us", 2, 1, "1-0"], ["period", null, 10, 1, "1-0"], ["goal", "them", 15, 2, "1-1"]];
     expect(marks(false)).toEqual([...played, ["period", null, 20, 2, "1-1"]]);
     expect(marks(true)).toEqual([...played, ["game", null, 20, 2, "1-1"]]);
+  });
+});
+
+describe("momentum chart labels", () => {
+  it("names period and game ends in capitals", () => {
+    const ends = [1, 2, 3, 4, 5].map((period) => endLabel({ kind: "period", period }));
+    expect(ends).toEqual(["END OF PERIOD ONE", "END OF PERIOD TWO", "END OF PERIOD THREE", "END OF OVERTIME", "END OF OVERTIME TWO"]);
+    expect(endLabel({ kind: "game", period: 3 })).toBe("END OF GAME");
+  });
+
+  it("keeps labels inside the chart and stacks the ones that would overlap", () => {
+    const spots = placeLabels([{ x: 0, width: 50 }, { x: 30, width: 50 }, { x: 200, width: 50 }], -10, 210);
+    expect(spots).toEqual([{ left: -10, row: 0 }, { left: 5, row: 1 }, { left: 160, row: 0 }]);
   });
 });
 

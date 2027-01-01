@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Flash, type Search } from "@/components/ui";
 import { saveSetup } from "@/features/games/actions";
+import { arrangeForwards } from "@/features/games/forwards";
 import { LineupFields } from "@/features/games/LineupFields";
 import { GAME_SELECT, goalieSet, loadGame, rosterPlayers, type Game } from "@/features/games/server";
 import { requireTeam } from "@/lib/context";
@@ -45,7 +46,8 @@ export default async function Setup({ params, searchParams }: { params: Promise<
             ))}
           </div>
         </fieldset>
-        <LineupFields lines={lineup?.lines ?? []} pairs={lineup?.pairs ?? []}
+        <LineupFields pairs={lineup?.pairs ?? []}
+          lines={lineup?.spots ?? lineup?.lines.map((l) => arrangeForwards(l, (id) => players.find((p) => p.id === id)?.position)) ?? []}
           skaters={skaters.map((p) => ({ id: p.id, label: `#${p.number} ${p.name} (${p.position})` }))} />
         {can(ctx.roles, "game.assign") && (
           <div className="card space-y-2">

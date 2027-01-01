@@ -17,7 +17,7 @@ Owner, Admin and Coach. **Start tracking** becomes available on game day, in the
 
 - **Game details** (opponent, time, location, Home/Away) come from the schedule.
 - **Dressed players:** choose who is playing. Players who answered No are flagged.
-- **Forward lines** of three and **D pairs** of two. "Copy from last game" fills them in. Incomplete lines are allowed with a warning, and extra players go under "Other".
+- **Forward lines** of three, chosen under **LW**, **C** and **RW** headings (an empty spot stays empty) and **D pairs** of two. "Copy from last game" fills them in. Incomplete lines are allowed with a warning, and extra players go under "Other".
 - **Starting goalie:** required to start.
 - **Trackers** (Owner and Admin only): one person each for goals, shots and faceoffs. One person can do all three.
 
@@ -38,7 +38,7 @@ Changes should appear for other online users within about two seconds.
 
 The chart moves towards the team with more recent shots, including goals. Each shot adds one point for its team and loses half its weight every three minutes. The line is our total minus theirs; above zero means momentum is ours. It pauses between periods. The three-minute figure is a starting point to adjust after trying it in real games.
 
-Milestones are marked on the chart: goals as circles numbered for each team, ours along the top and theirs along the bottom, and lines for each period end and the game end. An undone goal loses its circle.
+Milestones are marked on the chart: goals labelled "Goal" and numbered for each team, ours along the top and theirs along the bottom, and lines for each period end and the game end, labelled in capitals ("END OF PERIOD ONE", "END OF GAME"). Labels that would overlap are stacked. An undone goal loses its circle.
 
 ## 3. Track goals
 
