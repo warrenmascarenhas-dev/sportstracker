@@ -5,13 +5,14 @@ import { LOCATIONS, pct } from "@/sports/hockey/stats";
 import { TrackerShell, Toggle, lastMine, playerLabel, useCorrection } from "./shared";
 import { useGame } from "./useGame";
 
+const OUTCOMES = [["win", "Win"], ["loss", "Lose"], ["draw", "Draw"]] as const;
+
 export function FaceoffsTracker({ gameId, userId, base }: { gameId: string; userId: string; base: string }) {
   const game = useGame(gameId, userId);
   const { view, stats, add, push } = game;
   const correction = useCorrection(view);
   const [player, setPlayer] = useState<string | null>(null);
   const [location, setLocation] = useState<string | null>(null);
-  const [outcome, setOutcome] = useState<"win" | "loss" | "draw" | null>(null);
   const [filter, setFilter] = useState<"all" | "C" | "LW" | "RW" | "D">("all");
   const [line, setLine] = useState("");
 
@@ -23,12 +24,19 @@ export function FaceoffsTracker({ gameId, userId, base }: { gameId: string; user
   const last = lastMine(game, ["faceoff"]);
   const mine = player ? stats.skaters[player] : undefined;
 
-  async function submit() {
-    if (!player || !outcome) return;
-    await add({ type: "faceoff", players: [{ playerId: player, role: "faceoff" }], details: { outcome, location }, ...correction.extra }, correction.reason);
-    setOutcome(null); // the player stays selected for the next one
+  // Tapping the outcome saves. The player stays selected for the next one.
+  async function save(outcome: "win" | "loss" | "draw") {
+    if (!player) return;
     setLocation(null);
+    await add({ type: "faceoff", players: [{ playerId: player, role: "faceoff" }], details: { outcome, location }, ...correction.extra }, correction.reason);
   }
+
+  const lastPlayer = last?.players.find((p) => p.role === "faceoff")?.playerId;
+  const lastText = view && last && [
+    lastPlayer && playerLabel(view, lastPlayer),
+    OUTCOMES.find(([key]) => key === last.details.outcome)?.[1],
+    LOCATIONS.find(([key]) => key === last.details.location)?.[1],
+  ].filter(Boolean).join(" · ");
 
   return (
     <TrackerShell game={game} stat="faceoffs" base={base}>
@@ -61,13 +69,20 @@ export function FaceoffsTracker({ gameId, userId, base }: { gameId: string; user
           ))}
         </div>
       </div>
-      <div className="card space-y-2">
-        <p className="font-medium">3. Outcome</p>
-        <Toggle options={[["win", "Win"], ["loss", "Lose"], ["draw", "Draw"]]} value={outcome} onChange={setOutcome} />
+      {/* Stays at the bottom of the screen so saving and undoing never need scrolling. */}
+      <div className="card sticky bottom-0 z-10 space-y-2 shadow-lg">
+        <p className="font-medium">3. Outcome <span className="muted font-normal">{player && view ? `saves for ${playerLabel(view, player)}` : "choose a player first"}</span></p>
+        <div className="flex gap-2">
+          {OUTCOMES.map(([key, label]) => (
+            <button key={key} type="button" className="btn btn-primary flex-1" disabled={!player || !correction.ready} onClick={() => save(key)}>{label}</button>
+          ))}
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <p className="muted" role="status">{lastText ? `Last: ${lastText}` : "Nothing entered yet"}</p>
+          <button type="button" className="btn btn-small shrink-0" disabled={!last || !correction.ready}
+            onClick={() => last && push({ op: "void", id: last.id, reason: correction.reason })}>Undo last</button>
+        </div>
       </div>
-      <button className="btn btn-primary w-full" disabled={!player || !outcome || !correction.ready} onClick={submit}>Submit faceoff</button>
-      <button className="btn w-full" disabled={!last || !correction.ready}
-        onClick={() => last && push({ op: "void", id: last.id, reason: correction.reason })}>Undo my last faceoff</button>
     </TrackerShell>
   );
 }

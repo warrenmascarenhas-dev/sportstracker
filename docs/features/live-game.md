@@ -83,10 +83,9 @@ A warning appears if fewer than three or more than six skaters are selected, but
 
 1. Select the player. Centers are listed first, with filters by position and line.
 2. Optionally, select the location on a rink picture.
-3. Choose **Win, Lose or Draw**.
-4. Submit.
+3. Tap **Win, Lose or Draw**. This saves the faceoff; there's no separate Submit button.
 
-The player stays selected for the next faceoff. **Undo** removes this user's last faceoff.
+The outcome buttons stay at the bottom of the screen. Under them is the last entry, with **Undo last** to remove this user's last faceoff. The player stays selected for the next one.
 
 **Nine locations:** Center Ice; and Left or Right in each of the Defensive Zone, Offensive Zone, Neutral Zone Defensive side and Neutral Zone Offensive side. Left and right are as seen facing the net we're attacking.
 
