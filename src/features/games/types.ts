@@ -1,6 +1,6 @@
 // Shapes shared by the server and the device.
 import type { TrackStat } from "@/lib/permissions";
-import type { GameEvent, Lineup } from "@/sports/hockey/stats";
+import type { GameEvent, Lineup, Milestone } from "@/sports/hockey/stats";
 import type { LiveRow } from "./liveRoster";
 
 export type Op =
@@ -32,6 +32,8 @@ export interface GameView {
     score: { us: number; them: number }; shots: { us: number; them: number };
     period: number; overtime: boolean;
     feed: FeedItem[]; momentum: { t: number; v: number }[];
+    /** Missing from copies saved on a device by an older version. */
+    milestones?: Milestone[];
   };
 }
 

@@ -23,7 +23,7 @@ export function ShotsTracker({ gameId, userId, base }: { gameId: string; userId:
         <button className="btn btn-primary h-32 flex-col text-xl" disabled={!correction.ready} onClick={() => shot("us")}>
           Shot for<span className="text-3xl tabular-nums">{stats.shots.us}</span>
         </button>
-        <button className="btn h-32 flex-col text-xl" disabled={!correction.ready} onClick={() => shot("them")}>
+        <button className="btn btn-them h-32 flex-col text-xl" disabled={!correction.ready} onClick={() => shot("them")}>
           Shot against<span className="text-3xl tabular-nums">{stats.shots.them}</span>
         </button>
       </div>

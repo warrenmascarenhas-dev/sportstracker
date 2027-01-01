@@ -32,8 +32,8 @@ export function TeamNav({ base, items }: { base: string; items: [label: string, 
         const active = isActive(label, href);
         return (
           <Link key={href} href={href} aria-current={active ? "page" : undefined}
-            className={`flex h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors sm:h-11 sm:flex-none sm:flex-row sm:gap-2 sm:rounded-t-xl sm:px-4 sm:text-sm ${
-              active ? "text-accent sm:bg-page" : "text-soft hover:text-accent sm:text-on-deep sm:hover:text-white"}`}>
+            className={`flex h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors sm:h-11 sm:flex-none sm:flex-row sm:gap-2 sm:rounded-t-md sm:px-4 sm:text-sm ${
+              active ? "text-white shadow-[inset_0_4px_0_var(--brand)] sm:bg-brand sm:shadow-none" : "text-soft hover:text-white"}`}>
             <svg viewBox="0 0 24 24" className="size-6 sm:size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[label]} /></svg>
             {label}
           </Link>

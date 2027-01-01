@@ -27,8 +27,8 @@ export function LiveRoster({ rows, live, shots, teamBase }: { rows: LiveRow[]; l
     <section className="card space-y-3" aria-label={live ? "Live roster" : "Roster"}>
       <h2 className="flex items-center gap-2">{live ? "Live roster" : "Roster"}{live && <span className="badge">Updates as stats are entered</span>}</h2>
       <dl className="grid grid-cols-2 gap-3">
-        {([["Shots for", shots.us], ["Shots against", shots.them]] as const).map(([label, n]) => (
-          <div key={label} className="rounded-xl bg-tint px-4 py-2"><dt className="text-sm text-soft">{label}</dt><dd className="text-2xl font-bold tabular-nums">{n}</dd></div>
+        {([["Shots for", shots.us, ""], ["Shots against", shots.them, "tally-them"]] as const).map(([label, n, side]) => (
+          <div key={label} className={`tally ${side}`}><dt className="text-sm text-soft">{label}</dt><dd className="text-2xl font-bold tabular-nums">{n}</dd></div>
         ))}
       </dl>
       <div className="overflow-x-auto">

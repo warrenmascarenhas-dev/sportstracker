@@ -1,22 +1,14 @@
 @import "tailwindcss";
 
-/* Blue on ice: deep navy for headers, rich blue for scoreboards, one bright blue for actions,
-   and cool, slightly blue neutrals for everything else. */
+/* Night game: black everywhere, with one job for each colour.
+   Purple is us and the main action. Blue is them, and links. Dark on every device. */
 :root {
-  --page: #eff4fc; --card: #ffffff; --text: #0c1a35; --soft: #50617f; --edge: #d5dff0;
-  --brand: #1d5be6; --brand-hover: #174bc4; --accent: #1a52d3; --tint: #e7effe;
-  --deep: #0a2259; --board: #1746bd; --board-line: #4f7ce6; --on-deep: #cddbfa;
-  --lift: 0 1px 2px rgb(12 34 89 / 0.05), 0 6px 18px -10px rgb(12 34 89 / 0.18);
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #071124; --card: #0e1b36; --text: #e8effc; --soft: #9fb1d3; --edge: #20335b;
-    --brand: #2a66ee; --brand-hover: #3f78f5; --accent: #8cb3ff; --tint: #162a52;
-    --deep: #0b1d4a; --board: #173f9f; --board-line: #4470d0; --on-deep: #cddbfa;
-    --lift: none;
-    color-scheme: dark;
-  }
+  --page: #09080d; --card: #15131c; --text: #f5f3fb; --soft: #aaa4bd; --edge: #2e293c; --field: #756d8f;
+  --brand: #7c3aed; --brand-hover: #8746f0; --blue: #1f5eea;
+  --accent: #7db0ff; --lilac: #c6adff; --tint: #261c40; --tint-blue: #14264a;
+  --us: #a67cff; --them: #4d8dff;
+  --board: #5a21b8; --board-blue: #1a49bd; --on-deep: #ddd0fb; --on-white: #1d0b45;
+  color-scheme: dark;
 }
 @theme inline {
   --color-page: var(--page);
@@ -24,37 +16,43 @@
   --color-ink: var(--text);
   --color-soft: var(--soft);
   --color-line: var(--edge);
+  --color-field: var(--field);
   --color-brand: var(--brand);
   --color-accent: var(--accent);
+  --color-blue: var(--blue);
   --color-tint: var(--tint);
-  --color-deep: var(--deep);
+  --color-lilac: var(--lilac);
   --color-on-deep: var(--on-deep);
 }
 
 body { background: var(--page); color: var(--text); accent-color: var(--brand); }
-h1 { @apply text-3xl font-bold tracking-tight text-balance; }
-h2 { @apply text-lg font-semibold tracking-tight; }
-:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 65%, transparent); outline-offset: 2px; }
+h1 { @apply text-3xl font-extrabold tracking-tight text-balance; }
+h2 { @apply text-lg font-bold tracking-tight; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 90%, transparent); outline-offset: 2px; }
 
 @layer components {
-  .card { @apply rounded-2xl border border-line bg-card p-4 sm:p-5; box-shadow: var(--lift); }
-  a.card { @apply transition-colors hover:border-accent; }
+  .card { @apply rounded-lg border border-line bg-card p-4 sm:p-5; }
+  a.card { @apply transition-colors hover:border-lilac; }
 
-  .btn { @apply inline-flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-card px-4 py-2 font-semibold transition-colors hover:border-accent hover:bg-tint disabled:cursor-default disabled:opacity-40; }
+  .btn { @apply inline-flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-md border border-field bg-card px-4 py-2 font-semibold transition-colors hover:border-lilac hover:bg-tint disabled:cursor-default disabled:opacity-40; }
   .btn-primary { @apply border-brand bg-brand text-white; }
+  .btn-primary .muted { color: #fff; }
   .btn-primary:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
-  .btn:disabled:hover { @apply border-line bg-card; }
+  .btn-them { border-color: var(--blue); background: var(--blue); color: #fff; }
+  .btn-them:hover { border-color: #fff; background: var(--blue); }
+  .btn:disabled:hover { @apply border-field bg-card; }
   .btn-primary:disabled:hover { @apply border-brand bg-brand; }
+  .btn-them:disabled:hover { border-color: var(--blue); background: var(--blue); }
   .btn.justify-start { @apply text-left; }
-  .btn-small { @apply min-h-10 rounded-lg px-3 py-1 text-sm; }
+  .btn-small { @apply min-h-10 rounded-md px-3 py-1 text-sm; }
 
-  .input { @apply mt-1 block w-full rounded-xl border border-line bg-card px-3 py-2.5 font-normal; }
+  .input { @apply mt-1 block w-full rounded-md border border-field bg-page px-3 py-2.5 font-normal; }
   .label { @apply block text-sm font-medium; }
   .muted { @apply text-sm text-soft; }
   .link { @apply font-medium text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent; }
-  .badge { @apply inline-block rounded-full bg-tint px-2.5 py-0.5 text-xs font-semibold text-accent; }
-  .error { @apply rounded-xl border border-amber-500/60 bg-amber-500/10 p-3 text-sm; }
-  .notice { @apply rounded-xl border border-green-600/50 bg-green-600/10 p-3 text-sm; }
+  .badge { @apply inline-block rounded-full bg-tint px-2.5 py-0.5 text-xs font-semibold text-lilac; }
+  .error { @apply rounded-md border border-amber-500/60 bg-amber-500/10 p-3 text-sm; }
+  .notice { @apply rounded-md border border-green-600/50 bg-green-600/10 p-3 text-sm; }
 
   .table { @apply w-full border-separate border-spacing-0 text-sm whitespace-nowrap; }
   .table th, .table td { @apply border-b border-line px-2 py-2.5 text-left; }
@@ -62,32 +60,39 @@ h2 { @apply text-lg font-semibold tracking-tight; }
   .table tbody tr:last-child td { @apply border-b-0; }
 
   /* Win, loss, tie and overtime loss. The letter carries the meaning, not only the colour. */
-  .result { @apply inline-flex h-8 min-w-8 items-center justify-center rounded-lg bg-tint px-1.5 text-sm font-bold text-accent; }
+  .result { @apply inline-flex h-8 min-w-8 items-center justify-center rounded-md px-1.5 text-sm font-bold text-accent; background: var(--tint-blue); }
   .result-W { @apply bg-brand text-white; }
-  .result-L { @apply bg-transparent text-soft; box-shadow: inset 0 0 0 1px var(--edge); }
+  .result-L { @apply bg-transparent text-soft; box-shadow: inset 0 0 0 1px var(--field); }
 
-  .topbar { background: var(--deep); color: #fff; }
-
-  /* The scoreboard. Add .rink to centered ones for faint markings: two blue lines at the ends and the center circle. */
-  .scoreboard {
-    @apply relative isolate overflow-hidden rounded-2xl p-5 text-white;
-    background: var(--board);
+  /* Sweater stripes under the header: purple, black, blue. The open tab sits on the purple one. */
+  .topbar { background: #000; color: #fff; }
+  .topbar::after {
+    content: ""; display: block; height: 10px;
+    background: linear-gradient(var(--brand) 0 5px, #000 0 7px, var(--blue) 0);
   }
+
+  /* The scoreboard. Add .rink to centered ones for a sweater stripe across two corners. */
+  .scoreboard { @apply relative isolate overflow-hidden rounded-lg p-5 text-white; background: var(--board); }
+  .scoreboard:not(.rink) { box-shadow: inset 0 -4px var(--blue); }
   .rink::before {
     content: ""; position: absolute; inset: 0; z-index: -1;
-    background:
-      radial-gradient(circle at center, color-mix(in srgb, var(--board-line) 45%, transparent) 129px, transparent 130px),
-      linear-gradient(90deg, transparent 3%, var(--board-line) 0 calc(3% + 3px), transparent 0),
-      linear-gradient(90deg, transparent calc(97% - 3px), var(--board-line) 0 97%, transparent 0);
-    opacity: 0.55;
+    --w: 0.25rem;
+    --stripe: #000 0 calc(5 * var(--w)), var(--board) 0 calc(6 * var(--w)), var(--board-blue) 0 calc(9 * var(--w)), transparent 0;
+    background: linear-gradient(to bottom left, var(--stripe)), linear-gradient(to top right, var(--stripe));
   }
+  @media (width >= 40rem) { .rink::before { --w: 0.55rem; } }
+
+  /* Our number is underlined in purple and theirs in blue, next to a label that says which is which. */
+  .tally { @apply rounded-md bg-page px-4 py-2; border-bottom: 4px solid var(--us); }
+  .tally-them { border-color: var(--them); }
+
   .topbar .muted, .scoreboard .muted { color: var(--on-deep); }
   .topbar .link { @apply text-white decoration-white/40 hover:decoration-white; }
-  .scoreboard .btn { border-color: #9bb7f5; background: transparent; color: #fff; }
-  .scoreboard .btn:hover { border-color: #fff; }
-  .scoreboard .btn-primary, .scoreboard .btn-primary:hover { border-color: #fff; background: #fff; color: #0a2259; }
+  .scoreboard .btn { border-color: #c9b3f7; background: var(--board); color: #fff; }
+  .scoreboard .btn:hover { border-color: #fff; background: #4a1a9a; }
+  .scoreboard .btn-primary, .scoreboard .btn-primary:hover { border-color: #fff; background: #fff; color: var(--on-white); }
 
-  .scoreboard .result { background: #fff; color: #0a2259; box-shadow: none; }
+  .scoreboard .result { background: #fff; color: var(--on-white); box-shadow: none; }
 
   .live-dot { @apply inline-block size-2.5 rounded-full bg-white; animation: live 1.6s ease-in-out infinite; }
 }

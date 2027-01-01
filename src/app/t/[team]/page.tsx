@@ -81,7 +81,7 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
       <section className={`card space-y-1 ${prep ? "" : "md:col-span-2"}`}>
         <h2>Previous games</h2>
         {played.slice(0, 5).map((g) => (
-          <Link key={g.id} href={`${base}/games/${g.id}/roster`} className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-tint">
+          <Link key={g.id} href={`${base}/games/${g.id}/roster`} className="-mx-2 flex items-center gap-3 rounded-md px-2 py-2 transition-colors hover:bg-tint">
             <ResultBadge result={g.result} />
             <span className="min-w-0 flex-1"><span className="block truncate font-medium">{g.home_away === "home" ? "vs" : "@"} {g.opponent}</span><span className="muted">{fmtDate(g.starts_at, tz)}</span></span>
             <span className="text-lg font-bold tabular-nums">{g.score.us}–{g.score.them}</span>

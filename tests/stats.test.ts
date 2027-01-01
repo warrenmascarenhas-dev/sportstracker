@@ -94,8 +94,20 @@ describe("stats engine", () => {
   });
 
   it("halves momentum every three minutes of play", () => {
-    const points = momentum([ev("period_start", 0), ev("shot", 0, { side: "us" })], 180_000);
+    const { points } = momentum([ev("period_start", 0), ev("shot", 0, { side: "us" })], 180_000);
     expect(points.at(-1)!.v).toBeCloseTo(0.5, 2);
+  });
+
+  it("marks goals, period ends and the game end on the momentum clock, leaving out breaks and undone goals", () => {
+    const min = 60_000;
+    const events = [
+      ev("period_start", 0), ev("goal", 2 * min, { side: "us" }), ev("goal", 3 * min, { side: "them", voided: true }), ev("period_end", 10 * min),
+      ev("period_start", 20 * min), ev("goal", 25 * min, { side: "them" }), ev("period_end", 30 * min),
+    ];
+    const marks = (over: boolean) => momentum(events, 99 * min, over).milestones.map((m) => [m.kind, m.side, m.t / min, m.period, `${m.score.us}-${m.score.them}`]);
+    const played = [["goal", "us", 2, 1, "1-0"], ["period", null, 10, 1, "1-0"], ["goal", "them", 15, 2, "1-1"]];
+    expect(marks(false)).toEqual([...played, ["period", null, 20, 2, "1-1"]]);
+    expect(marks(true)).toEqual([...played, ["game", null, 20, 2, "1-1"]]);
   });
 });
 

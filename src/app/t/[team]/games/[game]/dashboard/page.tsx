@@ -36,7 +36,7 @@ export default async function Dashboard({ params }: { params: Promise<{ team: st
     <>
       <h1>Dashboard: vs {game.opponent}</h1>
       <p className="muted">Select a tile for details.</p>
-      <Momentum points={momentum(events, Date.now())} />
+      <Momentum {...momentum(events, Date.now(), game.stage === "ended" || game.stage === "locked")} />
       <div className="grid gap-3 sm:grid-cols-2">
         {tile("Shots for / against", `${s.shots.us} / ${s.shots.them}`, <>
           {rows(["Period", "For", "Against"], periods.map(([p, v]) => [periodName(Number(p)), v.shotsUs, v.shotsThem]))}

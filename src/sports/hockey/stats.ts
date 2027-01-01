@@ -180,9 +180,17 @@ export function gameResult(score: { us: number; them: number }, overtime: boolea
   return overtime ? "OTL" : "L";
 }
 
-/** Our recent shots minus theirs. Weight halves every three minutes; breaks between periods don't count. */
-export function momentum(events: GameEvent[], now: number, halfLifeMs = 180_000): { t: number; v: number }[] {
-  const list = liveEvents(events);
+/** A moment marked on the momentum chart. The score is the one right after it. */
+export interface Milestone { id: string; t: number; kind: "goal" | "period" | "game"; side: Side | null; period: number; score: { us: number; them: number } }
+
+/**
+ * Our recent shots minus theirs. Weight halves every three minutes; breaks between periods don't count.
+ * Milestones share the same clock. Once the game is over, its last period end is the game end.
+ */
+export function momentum(events: GameEvent[], now: number, over = false, halfLifeMs = 180_000): { points: { t: number; v: number }[]; milestones: Milestone[] } {
+  const list = annotate(events);
+  const milestones: Milestone[] = [];
+  const score = { us: 0, them: 0 };
   const points: { t: number; v: number }[] = [{ t: 0, v: 0 }];
   let clock = 0, value = 0, last: number | null = null, running = false;
   const advance = (to: number) => {
@@ -206,9 +214,14 @@ export function momentum(events: GameEvent[], now: number, halfLifeMs = 180_000)
       value += e.side === "us" ? 1 : -1;
       points.push({ t: clock, v: value });
     }
+    if (e.type === "goal" && e.side) score[e.side]++;
+    if ((e.type === "goal" && e.side) || e.type === "period_end")
+      milestones.push({ id: e.id, t: clock, kind: e.type === "goal" ? "goal" : "period", side: e.side, period: e.period, score: { ...score } });
   }
+  const final = milestones.findLast((m) => m.kind === "period");
+  if (over && final) final.kind = "game";
   if (running) advance(Math.min(now, (last ?? now) + 1_200_000));
-  return points;
+  return { points, milestones };
 }
 
 /** The per-player records saved when a game is locked. */

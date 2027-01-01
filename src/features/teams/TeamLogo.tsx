@@ -8,7 +8,7 @@ const MAX_SIDE = 320;
 
 /** The team name is always next to the logo, so the image itself needs no description. */
 export function TeamLogo({ teamId, version, className = "size-12" }: { teamId: string; version: string; className?: string }) {
-  return <img src={logoUrl(teamId, version)} alt="" className={`${className} shrink-0 rounded-xl bg-white object-contain p-1`} />;
+  return <img src={logoUrl(teamId, version)} alt="" className={`${className} shrink-0 rounded-md bg-white object-contain p-1`} />;
 }
 
 /** Shrinks the picture here, so big phone photos work and hidden details such as location are dropped. */
@@ -45,7 +45,7 @@ export function LogoUpload({ teamId, version }: { teamId: string; version: strin
   return (
     <>
       <button type="button" onClick={() => input.current?.click()} disabled={saving} aria-label={saving ? "Saving team logo" : label} title={label}
-        className={`relative grid size-12 shrink-0 cursor-pointer place-items-center rounded-xl transition-opacity ${saving ? "opacity-50" : "hover:opacity-85"} ${version ? "" : "border-2 border-dashed border-current opacity-80"}`}>
+        className={`relative grid size-12 shrink-0 cursor-pointer place-items-center rounded-md transition-opacity ${saving ? "opacity-50" : "hover:opacity-85"} ${version ? "" : "border-2 border-dashed border-current opacity-80"}`}>
         {version ? <TeamLogo teamId={teamId} version={version} /> : (
           <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M20 12.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5.5M4 16l4.5-4.5L17 20M18 3v6M15 6h6" />

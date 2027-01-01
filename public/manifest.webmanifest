@@ -3,7 +3,7 @@
   "short_name": "Tracker",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#eff4fc",
-  "theme_color": "#0a2259",
+  "background_color": "#09080d",
+  "theme_color": "#000000",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }

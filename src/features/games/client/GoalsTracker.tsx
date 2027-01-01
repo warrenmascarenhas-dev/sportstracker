@@ -74,7 +74,7 @@ export function GoalsTracker({ gameId, userId, teamId, base }: { gameId: string;
         <>
           <div className="grid grid-cols-2 gap-3">
             <button className="btn btn-primary h-24 text-xl" disabled={!correction.ready} onClick={() => setDraft(blank("us"))}>Goal!</button>
-            <button className="btn h-24 text-xl" disabled={!correction.ready} onClick={() => setDraft(blank("them"))}>Goal against</button>
+            <button className="btn btn-them h-24 text-xl" disabled={!correction.ready} onClick={() => setDraft(blank("them"))}>Goal against</button>
           </div>
           <button className="btn w-full" disabled={!correction.ready} onClick={() => setPenalty({ side: "them", minutes: 2, player: "", noPowerplay: false })}>Penalty</button>
           <PeriodControls game={game} teamId={teamId} gameId={gameId} />

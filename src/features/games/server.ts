@@ -79,6 +79,8 @@ export async function gameState(ctx: TeamContext, game: Game): Promise<GameView>
   if (game.stage === "ended" || game.stage === "locked")
     feed.push({ id: "end", at: (feed.at(-1)?.at ?? 0) + 1, period: Math.max(1, stats.period - 1), text: "Game ended" });
 
+  const chart = momentum(events, Date.now(), closed);
+
   // Strip what each person mustn't receive (docs/technical/live-sync.md, "Two live feeds").
   let visibleEvents: GameEvent[] = [];
   if (level === "staff") visibleEvents = events;
@@ -104,7 +106,7 @@ export async function gameState(ctx: TeamContext, game: Game): Promise<GameView>
     roster: open ? liveRoster(ctx.visible, players, game.lineup?.dressed ?? [], stats) : [],
     summary: {
       score: stats.score, shots: stats.shots, period: stats.period, overtime: stats.overtime,
-      feed: feed.reverse(), momentum: momentum(events, Date.now()),
+      feed: feed.reverse(), momentum: chart.points, milestones: chart.milestones,
     },
   };
 }

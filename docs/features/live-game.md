@@ -38,6 +38,8 @@ Changes should appear for other online users within about two seconds.
 
 The chart moves towards the team with more recent shots, including goals. Each shot adds one point for its team and loses half its weight every three minutes. The line is our total minus theirs; above zero means momentum is ours. It pauses between periods. The three-minute figure is a starting point to adjust after trying it in real games.
 
+Milestones are marked on the chart: goals as circles numbered for each team, ours along the top and theirs along the bottom, and lines for each period end and the game end. An undone goal loses its circle.
+
 ## 3. Track goals
 
 This page also controls the game, as does the game page. The period button changes as the game goes on. Ending a period moves straight on to the next.
