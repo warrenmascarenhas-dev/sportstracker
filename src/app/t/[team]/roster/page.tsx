@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Flash, type Search } from "@/components/ui";
+import { Flash, OwnStatsNote, type Search } from "@/components/ui";
 import { rosterPlayers } from "@/features/games/server";
 import { addPlayer } from "@/features/roster/actions";
 import { PlayerFields } from "@/features/roster/PlayerFields";
@@ -23,6 +23,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
       </div>
       <p className="muted">{ctx.season.name} season. Totals include locked games only.</p>
       <Flash error={search.error} message={search.message} />
+      {ctx.ownStatsOnly && <OwnStatsNote linked={ctx.playerIds.length > 0} />}
       <RosterTable rows={rows} columns={[...ctx.visible]} base={`/t/${team}`} />
       {edit && (
         <>

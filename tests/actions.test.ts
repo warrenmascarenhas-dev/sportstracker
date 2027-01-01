@@ -46,6 +46,32 @@ beforeAll(async () => {
   team = (await one("select id from team"))!.id;
 });
 
+describe("parents and players limited to their own stats", () => {
+  it("hides teammates' stats from them and nobody else", async () => {
+    const context = async (email: string) => {
+      await become(email);
+      return (await loadAccess(state.user, team))!;
+    };
+    await become("admin@demo.test");
+    await run(teams.saveVisibility(team, form({ scope: "own", goals: "on", number: "on" })));
+
+    const parent = await context("parent@demo.test");
+    expect(parent.ownStatsOnly).toBe(true);
+    const rows = await rosterRows(parent);
+    const mine = rows.filter((r) => parent.playerIds.includes(r.id)), others = rows.filter((r) => !parent.playerIds.includes(r.id));
+    expect(mine.length).toBeGreaterThan(0);
+    expect(mine.every((r) => !r.hidden && (r.goalie ? "shotsAgainst" in r.values : "goals" in r.values))).toBe(true);
+    expect(others.every((r) => r.hidden && Object.keys(r.values).every((k) => ["number", "position", "shoots"].includes(k)))).toBe(true);
+
+    for (const email of ["coach@demo.test", "volunteer@demo.test", "owner@demo.test"])
+      expect((await rosterRows(await context(email))).some((r) => r.hidden)).toBe(false);
+
+    await become("admin@demo.test");
+    await run(teams.saveVisibility(team, form({ scope: "team", goals: "on", number: "on" })));
+    expect((await context("parent@demo.test")).ownStatsOnly).toBe(false);
+  });
+});
+
 describe("teams and invites", () => {
   it("lets an Owner create a team, but not an Admin", async () => {
     const values = { name: "Juniors", time_zone: "America/Toronto", season: "26-27", starts_on: "2026-08-01", ends_on: "2027-05-31", sport: "hockey" };

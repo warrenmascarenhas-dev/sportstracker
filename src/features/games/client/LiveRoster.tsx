@@ -8,10 +8,12 @@ const sum = (rows: LiveRow[], pick: (r: LiveRow) => number | undefined) => rows.
 export function LiveRoster({ rows, live, shots, teamBase }: { rows: LiveRow[]; live: boolean; shots: { us: number; them: number }; teamBase: string }) {
   const skaters = rows.filter((r) => !r.goalie), goalies = rows.filter((r) => r.goalie && r.shotsAgainst !== undefined);
   if (!skaters.length) return null;
-  const first = skaters[0];
+  // Some rows may be hidden from this viewer, so look at all of them to choose the columns.
+  const partial = rows.some((r) => r.hidden);
   const columns = ([["G", "Goals", "goals"], ["A", "Assists", "assists"], ["PTS", "Points", "points"], ["+/−", "Plus/minus", "plusMinus"]] as const)
-    .filter(([, , key]) => first[key] !== undefined);
-  const faceoffs = first.faceoffs !== undefined;
+    .filter(([, , key]) => skaters.some((r) => r[key] !== undefined));
+  const faceoffs = skaters.some((r) => r.faceoffs);
+  const notShown = (key: string, span = 1, className = "") => <td key={key} colSpan={span} className={className}><span className="sr-only">Not shown</span></td>;
   const name = (r: LiveRow) => (
     <td className="sticky -left-1 bg-card shadow-[-4px_0_0_var(--card)]">
       {r.number != null && <span className="mr-1.5 inline-block w-7 text-soft tabular-nums">{r.number}</span>}
@@ -50,11 +52,12 @@ export function LiveRoster({ rows, live, shots, teamBase }: { rows: LiveRow[]; l
             {skaters.map((r) => (
               <tr key={r.id}>
                 {name(r)}
-                {columns.map(([, , key]) => cell(key, r[key] ?? 0))}
+                {columns.map(([, , key]) => (r.hidden ? notShown(key) : cell(key, r[key] ?? 0)))}
+                {faceoffs && r.hidden && notShown("faceoffs", 3 + ZONES.length, edge)}
                 {r.faceoffs && <>{cell("taken", taken(r), edge)}{cell("won", r.faceoffs.won)}{cell("lost", r.faceoffs.lost)}{ZONES.map(([key]) => zone(key, r.faceoffs!.zones[key]))}</>}
               </tr>
             ))}
-            <tr className="font-semibold">
+            {!partial && <tr className="font-semibold">
               <td className="sticky -left-1 bg-card shadow-[-4px_0_0_var(--card)]">Team</td>
               {columns.map(([, , key]) => <td key={key} className="tabular-nums">{key === "plusMinus" ? "" : sum(skaters, (r) => r[key])}</td>)}
               {faceoffs && (
@@ -65,10 +68,11 @@ export function LiveRoster({ rows, live, shots, teamBase }: { rows: LiveRow[]; l
                   {ZONES.map(([key]) => zone(key, [sum(skaters, (r) => r.faceoffs?.zones[key][0]), sum(skaters, (r) => r.faceoffs?.zones[key][1])]))}
                 </>
               )}
-            </tr>
+            </tr>}
           </tbody>
         </table>
       </div>
+      {partial && <p className="muted">Your team shows stats for your own player only.</p>}
       {faceoffs && <p className="muted">Taken includes draws. Off, Neu and Def are the offensive, neutral and defensive zones, counting only faceoffs entered with a location.</p>}
       {goalies.length > 0 && (
         <div className="overflow-x-auto">

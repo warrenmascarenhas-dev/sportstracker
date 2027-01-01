@@ -39,7 +39,7 @@ The team exists after step 2. Leaving during step 3 or 4 loses nothing.
 
 - Team name, logo, time zone, seasons
 - Members: approve, change roles, link to players, remove
-- Stat visibility
+- Stat visibility: which stats members see, and whether parents and players see the whole team's or only their own player's
 - Schedule link: last update time, errors, refresh now
 - Archive team (Owner only): hides the team and keeps its history
 

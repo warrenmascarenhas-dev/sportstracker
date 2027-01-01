@@ -18,6 +18,10 @@ export function ResultBadge({ result }: { result: Result }) {
   return <span className={`result result-${result}`} title={RESULTS[result]} aria-label={RESULTS[result]}>{result}</span>;
 }
 
+export const OwnStatsNote = ({ linked }: { linked: boolean }) => (
+  <p className="notice">Your team shows stats for your own player only.{!linked && " Your account isn't linked to a player yet, so ask an Owner or Admin to link it."}</p>
+);
+
 /** The full logo, for dark backgrounds. */
 export const BrandLogo = ({ className }: { className: string }) => <img src="/brand/sportnexiq-logo.svg" alt="SportNexIQ" width={641} height={96} className={`w-auto ${className}`} />;
 

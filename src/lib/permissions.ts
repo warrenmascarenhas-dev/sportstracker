@@ -57,6 +57,13 @@ export const STATS = [
 ] as const;
 export type StatKey = (typeof STATS)[number]["key"];
 
+/** True for someone who is only a Parent or Player, on a team that shows them just their own players' stats. */
+export const ownStatsOnly = (roles: readonly Role[], teamSetting: boolean) =>
+  teamSetting && roles.every((r) => r === "parent" || r === "player");
+
+export const seesStatsOf = (viewer: { ownStatsOnly: boolean; playerIds: string[] }, playerId: string) =>
+  !viewer.ownStatsOnly || viewer.playerIds.includes(playerId);
+
 export function visibleStats(roles: readonly Role[], overrides: Record<string, boolean>): Set<StatKey> {
   const all = can(roles, "stats.seeAll");
   return new Set(STATS.filter((s) => all || (overrides[s.key] ?? s.on)).map((s) => s.key));

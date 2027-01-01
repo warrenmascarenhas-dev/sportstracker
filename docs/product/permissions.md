@@ -52,6 +52,8 @@ Owner and Admin can switch these on or off for Contributors, Parents and Players
 | Faceoff % | Off |
 | Attendance % | Off |
 
+**Whose stats parents and players see** (Owner and Admin, same place): the whole team (default) or only their own players. With **own players only**, teammates stay on the roster with their name, number, position and shoots, but their stats are left blank on the roster, single-game roster, live roster, player profile and game prep highlights, and team totals in player tables are left out. Team score, shots and the goal feed don't change. It doesn't affect anyone who also has another role.
+
 Two related rules:
 
 - The live game feed always shows who scored and assisted, because the notes make this visible to all.

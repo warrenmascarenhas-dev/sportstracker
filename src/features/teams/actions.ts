@@ -149,8 +149,9 @@ export async function saveVisibility(teamId: string, form: FormData) {
   for (const s of STATS)
     await q(`insert into stat_visibility values ($1,$2,$3) on conflict (team_id, stat_key) do update set visible = excluded.visible`,
       [teamId, s.key, form.get(s.key) === "on"]);
+  await q("update team set own_stats_only = $2 where id = $1", [teamId, field(form, "scope") === "own"]);
   revalidatePath(`/t/${teamId}`, "layout");
-  redirect(`/t/${teamId}/settings?message=${encodeURIComponent("Visible stats saved.")}`);
+  redirect(`/t/${teamId}/settings?message=${encodeURIComponent("Stat settings saved.")}`);
 }
 
 const grantable = (values: FormDataEntryValue[], isOwner: boolean) =>

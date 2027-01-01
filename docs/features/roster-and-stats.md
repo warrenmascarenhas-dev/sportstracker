@@ -7,6 +7,7 @@ A sortable table of players for the chosen season (current by default). On phone
 Columns: Position, Jersey Number, LH/RH, Goals, Assists, Total Points, Plus, Minus, Plus/Minus, Faceoff %, Attendance %.
 
 - Columns follow the [visibility settings](../product/permissions.md#stat-visibility).
+- A team can limit parents and players to [their own players' stats](../product/permissions.md#stat-visibility).
 - Goalies appear in their own table: games, shots against, goals against, save %, attendance %. For members, this table follows the Goals setting, except attendance.
 - Filter by position; search by name or number.
 - Selecting a player opens their profile with season totals and a game-by-game list.

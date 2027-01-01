@@ -1,6 +1,6 @@
 import { q, one } from "@/lib/db";
 import type { TeamContext } from "@/lib/context";
-import { can } from "@/lib/permissions";
+import { can, seesStatsOf } from "@/lib/permissions";
 import { computeGame } from "@/sports/hockey/stats";
 import { playedGames, record, recordText } from "../stats";
 import { goalieSet, loadEvents, rosterPlayers } from "./server";
@@ -23,7 +23,7 @@ export async function gamePrep(ctx: TeamContext) {
   const show = (k: "goals" | "assists" | "plusMinus") => ctx.visible.has(k);
 
   // Only positive facts, and only from stats this person may see.
-  const highlights = players.filter((p) => !goalies.has(p.id)).flatMap((p) => {
+  const highlights = players.filter((p) => !goalies.has(p.id) && seesStatsOf(ctx, p.id)).flatMap((p) => {
     const sum = (k: "goals" | "assists" | "plus" | "minus") => vs.reduce((n, s) => n + (s.skaters[p.id]?.[k] ?? 0), 0);
     const lines: string[] = [];
     const g = show("goals") ? sum("goals") : 0, a = show("assists") ? sum("assists") : 0;

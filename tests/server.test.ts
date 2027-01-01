@@ -71,6 +71,19 @@ describe("recording a game", () => {
     expect((await gameState(as.coach, game)).events.flatMap((e) => e.players).length).toBeGreaterThan(0);
   });
 
+  it("shows a limited parent only their own player in the live roster", async () => {
+    const game = (await loadGame(gameId))!;
+    const row = async (playerIds: string[]) =>
+      (await gameState({ ...as.parent, ownStatsOnly: true, playerIds }, game)).roster!.find((r) => r.id === player)!;
+    const someoneElses = await row([]);
+    expect(someoneElses.hidden).toBe(true);
+    expect(someoneElses.goals).toBeUndefined();
+    expect(someoneElses.faceoffs).toBeUndefined();
+    const own = await row([player]);
+    expect(own.hidden).toBeUndefined();
+    expect(own.goals).toBeDefined();
+  });
+
   it("sends everyone a live roster, without the stats they can't see", async () => {
     await applyOps(as.admin, gameId, [add("faceoff", { players: [{ playerId: player, role: "faceoff" }], details: { outcome: "win", location: "dz-L" } })]);
     const game = (await loadGame(gameId))!;

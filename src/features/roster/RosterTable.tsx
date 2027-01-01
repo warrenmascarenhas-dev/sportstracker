@@ -40,7 +40,9 @@ export function RosterTable({ rows, columns, base, singleGame }: { rows: RosterR
             {list.map((r) => (
               <tr key={r.id}>
                 <td className="sticky left-0 bg-card"><Link className="link" href={`${base}/players/${r.id}`}>{r.name}</Link></td>
-                {cols.map(([k]) => <td key={k} className="tabular-nums">{r.values[k]}</td>)}
+                {cols.map(([k]) => (
+                  <td key={k} className="tabular-nums">{r.values[k] ?? (r.hidden && <span className="sr-only">Not shown</span>)}</td>
+                ))}
               </tr>
             ))}
           </tbody>

@@ -2,12 +2,12 @@ import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { requireUser, type User } from "./auth";
 import { isUuid, one, q } from "./db";
-import { can, visibleStats, type Action, type Role, type StatKey } from "./permissions";
+import { can, ownStatsOnly, visibleStats, type Action, type Role, type StatKey } from "./permissions";
 
-export interface Team { id: string; client_id: string; name: string; sport: string; time_zone: string; join_code: string | null; logo: string | null }
+export interface Team { id: string; client_id: string; name: string; sport: string; time_zone: string; join_code: string | null; logo: string | null; own_stats_only: boolean }
 export interface Season { id: string; name: string; starts_on: string; ends_on: string }
 export interface TeamContext {
-  user: User; team: Team; season: Season; roles: Role[]; playerIds: string[]; visible: Set<StatKey>;
+  user: User; team: Team; season: Season; roles: Role[]; playerIds: string[]; visible: Set<StatKey>; ownStatsOnly: boolean;
 }
 
 /** What this user is on this team. Null if they have no access. */
@@ -29,6 +29,7 @@ export async function loadAccess(user: User, teamId: string): Promise<TeamContex
   const vis = await q<{ stat_key: string; visible: boolean }>("select stat_key, visible from stat_visibility where team_id = $1", [teamId]);
   return {
     user, team, season: season!, roles, playerIds,
+    ownStatsOnly: ownStatsOnly(roles, team.own_stats_only),
     visible: visibleStats(roles, Object.fromEntries(vis.map((v) => [v.stat_key, v.visible]))),
   };
 }

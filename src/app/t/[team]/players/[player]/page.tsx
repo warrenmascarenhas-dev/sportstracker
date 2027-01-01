@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Flash, type Search } from "@/components/ui";
+import { Flash, OwnStatsNote, type Search } from "@/components/ui";
 import { savePlayer } from "@/features/roster/actions";
 import { PlayerFields } from "@/features/roster/PlayerFields";
 import { rosterRows } from "@/features/roster/server";
 import { teamContext } from "@/lib/context";
 import { one, q } from "@/lib/db";
-import { can, STATS } from "@/lib/permissions";
+import { can, seesStatsOf, STATS } from "@/lib/permissions";
 import { fmtDate } from "@/lib/time";
 
 export default async function Player({ params, searchParams }: { params: Promise<{ team: string; player: string }>; searchParams: Search }) {
@@ -20,7 +20,8 @@ export default async function Player({ params, searchParams }: { params: Promise
      from player p join roster_entry r on r.player_id = p.id where p.id = $1 and r.season_id = $2`, [player, ctx.season.id]);
   const manager = can(ctx.roles, "roster.edit");
   const own = ctx.playerIds.includes(player);
-  const games = await q<{ id: string; opponent: string; starts_at: Date; stats: any }>(
+  const seen = seesStatsOf(ctx, player);
+  const games = !seen ? [] : await q<{ id: string; opponent: string; starts_at: Date; stats: any }>(
     `select g.id, o.name as opponent, e.starts_at, s.stats from player_game_stats s join game g on g.id = s.game_id
      join event e on e.id = g.event_id join opponent o on o.id = g.opponent_id
      where s.player_id = $1 and g.stage = 'locked' and e.season_id = $2 order by e.starts_at desc`, [player, ctx.season.id]);
@@ -29,6 +30,7 @@ export default async function Player({ params, searchParams }: { params: Promise
     <>
       <h1>{row.name}</h1>
       <Flash error={search.error} message={search.message} />
+      {!seen && <OwnStatsNote linked={ctx.playerIds.length > 0} />}
       <dl className="card grid grid-cols-3 gap-4 sm:grid-cols-4">
         {STATS.filter((s) => v.has(s.key) && row.values[s.key] !== undefined).map((s) => (
           <div key={s.key}><dt className="muted">{s.label}</dt><dd className="text-2xl font-bold tabular-nums">{row.values[s.key]}</dd></div>

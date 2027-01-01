@@ -1,6 +1,6 @@
 import type { TeamContext } from "@/lib/context";
 import { q } from "@/lib/db";
-import type { StatKey } from "@/lib/permissions";
+import { seesStatsOf, type StatKey } from "@/lib/permissions";
 import { emptySkater, gameStatRows, pct } from "@/sports/hockey/stats";
 import { goalieSet, loadEvents, rosterPlayers, type Game } from "../games/server";
 import { attendanceTotals, seasonTotals, type SeasonLine } from "../stats";
@@ -8,6 +8,8 @@ import { attendanceTotals, seasonTotals, type SeasonLine } from "../stats";
 export interface RosterRow {
   id: string; name: string; goalie: boolean; position: string;
   values: Partial<Record<StatKey | "games" | "shotsAgainst" | "goalsAgainst" | "savePct", string | number>>;
+  /** The viewer only sees their own players' stats, and this isn't one of them. */
+  hidden?: boolean;
   /** Single-game view only, for players who took a faceoff. */
   faceoffs?: { won: number; lost: number; drawn: number };
 }
@@ -23,13 +25,15 @@ const noStats = (): SeasonLine => ({ ...emptySkater(), games: 0, shotsAgainst: 0
 const percent = (n: number | null) => (n === null ? "–" : `${n}%`);
 
 /** Hidden stats are left out here on the server, so they never reach the browser. */
-function toRow(v: TeamContext["visible"], p: Entry, t: SeasonLine): RosterRow {
+function toRow(ctx: TeamContext, p: Entry, t: SeasonLine): RosterRow {
+  const v = ctx.visible;
   const values: RosterRow["values"] = {};
   const set = (key: StatKey, value: string | number) => { if (v.has(key)) values[key] = value; };
   const goalie = p.position === "G";
   set("number", p.number ?? "–");
   set("position", p.position);
   set("shoots", p.shoots ?? "–");
+  if (!seesStatsOf(ctx, p.id)) return { id: p.id, name: p.name, goalie, position: p.position, values, hidden: true };
   if (goalie) {
     // The goalie table follows the Goals setting.
     if (v.has("goals")) Object.assign(values, {
@@ -53,9 +57,9 @@ export async function rosterRows(ctx: TeamContext, includeInactive = false): Pro
   const [players, totals, attendance] = await Promise.all([
     entries(ctx.season.id, includeInactive), seasonTotals(ctx.season.id), attendanceTotals(ctx.season.id)]);
   return players.map((p) => {
-    const row = toRow(ctx.visible, p, totals[p.id] ?? noStats());
+    const row = toRow(ctx, p, totals[p.id] ?? noStats());
     const a = attendance[p.id];
-    if (ctx.visible.has("attendancePct")) row.values.attendancePct = percent(a ? pct(a.attended, a.counted) : null);
+    if (ctx.visible.has("attendancePct") && !row.hidden) row.values.attendancePct = percent(a ? pct(a.attended, a.counted) : null);
     return row;
   });
 }
@@ -68,9 +72,9 @@ export async function gameRosterRows(ctx: TeamContext, game: Game): Promise<Rost
     .filter((p) => stats.has(p.id))
     .map((p) => {
       const t: SeasonLine = { ...noStats(), ...stats.get(p.id), games: 1 };
-      const row = toRow(ctx.visible, p, t);
+      const row = toRow(ctx, p, t);
       // Won and lost give away the percentage, so they follow the Faceoff % setting.
-      if (ctx.visible.has("faceoffPct") && t.fow + t.fol + t.fod > 0) row.faceoffs = { won: t.fow, lost: t.fol, drawn: t.fod };
+      if (!row.hidden && ctx.visible.has("faceoffPct") && t.fow + t.fol + t.fod > 0) row.faceoffs = { won: t.fow, lost: t.fol, drawn: t.fod };
       return row;
     });
 }

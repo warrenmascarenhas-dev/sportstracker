@@ -103,7 +103,7 @@ export async function gameState(ctx: TeamContext, game: Game): Promise<GameView>
     events: visibleEvents,
     lineup: level === "follower" ? null : game.lineup,
     players: level === "follower" ? [] : players,
-    roster: open ? liveRoster(ctx.visible, players, game.lineup?.dressed ?? [], stats) : [],
+    roster: open ? liveRoster(ctx, players, game.lineup?.dressed ?? [], stats) : [],
     summary: {
       score: stats.score, shots: stats.shots, period: stats.period, overtime: stats.overtime,
       feed: feed.reverse(), momentum: chart.points, milestones: chart.milestones,

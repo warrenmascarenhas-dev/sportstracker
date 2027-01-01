@@ -22,7 +22,7 @@ client ─< team ─< season ─< roster_entry >─ player
 |---|---|
 | `client` | name |
 | `client_owner` | client, user |
-| `team` | client, name, sport, time_zone, archived_at |
+| `team` | client, name, sport, time_zone, own_stats_only, archived_at |
 | `team_logo` | team, version, type, data |
 | `season` | team, name, starts_on, ends_on |
 | `profile` | user, display_name, notification switches |

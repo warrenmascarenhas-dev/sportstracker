@@ -101,6 +101,8 @@ create table if not exists invite_player (
   relationship text not null check (relationship in ('self','parent')),
   primary key (invite_id, player_id)
 );
+-- Parents and Players see only their own players' stats.
+alter table team add column if not exists own_stats_only boolean not null default false;
 create table if not exists stat_visibility (
   team_id uuid not null references team,
   stat_key text not null,

@@ -96,8 +96,15 @@ export default async function Settings({ params, searchParams }: { params: Promi
         <h2>Stats members can see</h2>
         <p className="muted">For Contributors, Parents and Players. Staff always see everything.</p>
         <form action={saveVisibility.bind(null, team)} className="space-y-1">
+          <fieldset className="space-y-1 pb-3">
+            <legend className="py-1 font-medium">Parents and players see stats for</legend>
+            {([["team", "The whole team", !ctx.team.own_stats_only], ["own", "Only their own player", ctx.team.own_stats_only]] as const).map(([value, label, on]) => (
+              <label key={value} className="flex items-center gap-2"><input type="radio" name="scope" value={value} defaultChecked={on} />{label}</label>
+            ))}
+          </fieldset>
+          <p className="font-medium">Which stats</p>
           {STATS.map((s) => <label key={s.key} className="flex items-center gap-2"><input type="checkbox" name={s.key} defaultChecked={vis.get(s.key) ?? s.on} />{s.label}</label>)}
-          <button className="btn btn-primary mt-2 w-full">Save visible stats</button>
+          <button className="btn btn-primary mt-2 w-full">Save</button>
         </form>
       </section>
 

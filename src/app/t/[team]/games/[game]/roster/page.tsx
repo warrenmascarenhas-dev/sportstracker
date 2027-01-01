@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ResultBadge } from "@/components/ui";
+import { OwnStatsNote, ResultBadge } from "@/components/ui";
 import { loadEvents, loadGame } from "@/features/games/server";
 import { gameRosterRows } from "@/features/roster/server";
 import { FaceoffTable } from "@/features/roster/FaceoffTable";
@@ -33,8 +33,9 @@ export default async function GameRoster({ params }: { params: Promise<{ team: s
         <Link className="link" href={gamePage}>Game summary</Link>
         <Link className="link" href={`/t/${team}/roster`}>Season roster</Link>
       </div>
+      {ctx.ownStatsOnly && <OwnStatsNote linked={ctx.playerIds.length > 0} />}
       <RosterTable rows={rows} columns={[...ctx.visible].filter((k) => k !== "attendancePct")} base={`/t/${team}`} singleGame />
-      {ctx.visible.has("faceoffPct") && <FaceoffTable rows={rows} base={`/t/${team}`} />}
+      {ctx.visible.has("faceoffPct") && <FaceoffTable rows={rows} base={`/t/${team}`} ownOnly={ctx.ownStatsOnly} />}
     </>
   );
 }
