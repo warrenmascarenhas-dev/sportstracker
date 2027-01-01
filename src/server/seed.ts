@@ -1,6 +1,6 @@
 // Made-up sample data for local testing. Runs once, when the database is empty.
 import { randomBytes, randomUUID } from "node:crypto";
-import type { PGlite } from "@electric-sql/pglite";
+import type { Db } from "@/lib/db";
 import { gameStatRows, type GameEvent, type Lineup } from "@/sports/hockey/stats";
 
 const PLAYERS: [string, string, number, string, "L" | "R"][] = [
@@ -12,7 +12,7 @@ const PLAYERS: [string, string, number, string, "L" | "R"][] = [
   ["Reese", "Martin", 6, "D", "R"], ["Skyler", "Dubois", 7, "D", "L"], ["Taylor", "Ahmed", 8, "D", "R"],
 ];
 
-export async function seed(db: PGlite) {
+export async function seed(db: Db) {
   const one = async <T = any>(sql: string, p: unknown[] = []) => (await db.query<T>(sql, p as any[])).rows[0];
   if (await one("select 1 from users limit 1")) return;
   const id = async (sql: string, p: unknown[]) => (await one<{ id: string }>(`${sql} returning id`, p)).id;

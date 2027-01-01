@@ -14,7 +14,7 @@ export default async function SignIn({ searchParams }: { searchParams: Search })
   return (
     <Shell>
       <Flash error={error} />
-      <p className="error">Local test sign-in: no password. Sample people and teams are made up.</p>
+      <p className="error">Local test sign-in: no password.</p>
       <div className="card space-y-2">
         <h2>Sign in as</h2>
         {users.map((u) => (

@@ -1,4 +1,4 @@
-// Local PostgreSQL (PGlite) schema. See docs/technical/data-model.md.
+// PostgreSQL schema, for Supabase and for the in-app database (PGlite). See docs/technical/data-model.md.
 export const schema = `
 create table if not exists users (
   id uuid primary key default gen_random_uuid(),
@@ -213,4 +213,13 @@ create table if not exists change_log (
   details jsonb not null default '{}',
   created_at timestamptz not null default now()
 );
+-- Supabase also offers public tables through its web API. Row level security with no policies shuts
+-- that door. The app connects as the tables' owner, which is not affected.
+do $$
+declare t record;
+begin
+  for t in select tablename from pg_tables where schemaname = 'public' and not rowsecurity loop
+    execute format('alter table public.%I enable row level security', t.tablename);
+  end loop;
+end $$;
 `;

@@ -1,7 +1,7 @@
 # SportNexIQ
 
 A web app for running a hockey team: roster, schedule, attendance and live game stats.
-Next.js (App Router), React, TypeScript, Tailwind CSS 4, PGlite (PostgreSQL inside the app), Zod, Vitest.
+Next.js (App Router), React, TypeScript, Tailwind CSS 4, PostgreSQL (Supabase through `pg`, or PGlite inside the app), Zod, Vitest.
 
 This is a local version. Sign-in has no password, so it must not be put on the internet or given real
 players' details. See [README.md](README.md).
@@ -17,7 +17,8 @@ Needs Node.js 22.12 or newer.
 | `npm test` | Run all tests |
 | `npx vitest run tests/stats.test.ts` | Run one test file |
 | `npm run typecheck` | Check types |
-| `npm run reset` | Delete local data. Stop the app first |
+| `npm run reset` | Delete local PGlite data. Stop the app first |
+| `npm run db:check` | Check the Supabase connection. Reads only |
 
 There is no linter. Before calling a change finished, run `npm test` and `npm run typecheck`.
 
@@ -68,6 +69,11 @@ Import from `src/` with `@/`.
   through the stream itself.
 
 **Database**
+- `DATABASE_URL` in `.env.local` points at Supabase. That one database is shared by local work and
+  production: don't add test data to it, and ask before deleting or changing existing data or columns.
+- Without `DATABASE_URL`, the app uses PGlite in `.data/` with sample data. Tests always use PGlite in memory.
+- SQL must work on both. Pass arrays bound for `jsonb` columns through `JSON.stringify`.
+- Row level security is switched on for every table, with no policies. The app connects as the owner.
 - The schema is one SQL string in `src/lib/schema.ts`, run on every start. There are no migration files, so
   every statement must be safe to run again on existing data: `create table if not exists`, and
   `alter table ... add column if not exists` for a new column on an existing table.
@@ -84,8 +90,8 @@ sign-in.
 Start at [docs/README.md](docs/README.md). `docs/product/permissions.md` wins on access and
 `docs/features/roster-and-stats.md` wins on formulas.
 
-Parts of `docs/technical/` and the build plan describe the intended hosted version (Supabase, database
-row-level security, email sign-in, Playwright). None of that is built. The differences are listed in
+Parts of `docs/technical/` and the build plan describe the intended hosted version (row-level security
+policies, Supabase sign-in and live updates, Playwright). Only the Supabase database is in place. The differences are listed in
 [README.md](README.md).
 
 Product decisions in `docs/product/decisions.md` are proposed defaults unless marked confirmed.
