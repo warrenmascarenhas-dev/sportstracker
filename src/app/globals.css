@@ -38,6 +38,7 @@ h2 { @apply text-lg font-bold tracking-tight; }
   .btn-primary { @apply border-brand bg-brand text-white; }
   .btn-primary .muted { color: #fff; }
   .btn-primary:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+  .btn-danger, .btn-danger:hover { border-color: #f87171; color: #fca5a5; }
   .btn-them { border-color: var(--blue); background: var(--blue); color: #fff; }
   .btn-them:hover { border-color: #fff; background: var(--blue); }
   .btn:disabled:hover { @apply border-field bg-card; }

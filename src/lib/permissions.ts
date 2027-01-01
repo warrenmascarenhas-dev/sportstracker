@@ -9,6 +9,7 @@ const staff: Role[] = ["owner", "admin", "coach"];
 
 const table = {
   "team.archive": ["owner"],
+  "team.delete": ["owner"],
   "team.manage": managers,
   "member.makeOwner": ["owner"],
   "roster.view": everyone,

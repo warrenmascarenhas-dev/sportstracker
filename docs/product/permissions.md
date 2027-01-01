@@ -7,7 +7,7 @@ Roles are given per team. The Owner role applies to every team the client owns.
 | Action | Owner | Admin | Coach | Contributor | Parent | Player |
 |---|---|---|---|---|---|---|
 | **Teams** | | | | | | |
-| Create or archive a team | Y | – | – | – | – | – |
+| Create, archive or delete a team | Y | – | – | – | – | – |
 | Edit team settings, logo and seasons | Y | Y | – | – | – | – |
 | Invite people, approve them, change roles | Y | Y | – | – | – | – |
 | Make someone an Owner | Y | – | – | – | – | – |

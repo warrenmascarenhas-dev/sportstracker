@@ -28,6 +28,14 @@ create table if not exists team (
   archived_at timestamptz,
   created_at timestamptz not null default now()
 );
+-- What was deleted and by whom. No links, because the team's rows are gone.
+create table if not exists team_deletion (
+  team_id uuid primary key,
+  client_id uuid not null,
+  name text not null,
+  deleted_by uuid not null,
+  deleted_at timestamptz not null default now()
+);
 create table if not exists team_logo (
   team_id uuid primary key references team,
   version uuid not null default gen_random_uuid(),

@@ -98,5 +98,6 @@ Attendance % is calculated from `attendance` and `event`, not from games.
 
 ## Deletion
 
+- Deleting a team removes all of its rows in one transaction and adds a `team_deletion` row (team, client, name, who, when).
 - Players with stats become inactive instead of being deleted.
 - A privacy deletion request removes the player's name, photo, notes and links, leaving an anonymous record so team totals stay correct.

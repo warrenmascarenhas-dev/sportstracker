@@ -8,6 +8,7 @@ import { fail, field, requireTeam } from "@/lib/context";
 import { isUuid, one, q } from "@/lib/db";
 import { can, ROLES, STATS, type Role } from "@/lib/permissions";
 import { isTimeZone } from "@/lib/time";
+import { deleteTeamData } from "./deleteTeam";
 import { imageType, MAX_LOGO_BYTES } from "./logo";
 
 const safeNext = (next: string) => (/^\/(?!\/)/.test(next) && !next.includes("\\") ? next : "/");
@@ -195,6 +196,18 @@ export async function archiveTeam(teamId: string) {
   await requireTeam(teamId, "team.archive");
   await q("update team set archived_at = now() where id = $1", [teamId]);
   redirect("/home");
+}
+
+/** Permanent, unlike archiving. Also works on archived teams, so it checks ownership itself. */
+export async function deleteTeam(teamId: string, form: FormData) {
+  const user = await requireUser("/settings");
+  const team = isUuid(teamId) && (await one<{ name: string }>(
+    "select t.name from team t join client_owner c on c.client_id = t.client_id where t.id = $1 and c.user_id = $2", [teamId, user.id]));
+  if (!team || !can(["owner"], "team.delete")) fail("/settings", "Only an Owner can delete a team.");
+  if (field(form, "confirm") !== team.name.trim()) fail("/settings", "The name you typed doesn't match, so nothing was deleted.");
+  await deleteTeamData(teamId, user.id);
+  revalidatePath("/", "layout");
+  redirect(`/settings?message=${encodeURIComponent(`${team.name} was deleted.`)}`);
 }
 
 /** Owners may make another Owner of the same club. */
