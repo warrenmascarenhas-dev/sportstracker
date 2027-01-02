@@ -29,7 +29,7 @@ client ─< team ─< season ─< roster_entry >─ player
 | `user_password`, `session`, `signup_code`, `password_link`, `auth_attempt` | See [sign-up](../features/sign-up.md#database) |
 | `membership` | team, user, roles (list), status: pending / active / removed |
 | `membership_player` | membership, player, relationship: self / parent |
-| `invite` | team, kind: email / code, email, roles, token_hash, expires_at, used_at, revoked_at |
+| `invite` | team, kind: email / code, email, roles, token_hash, expires_at, used_at, revoked_at, emailed_at |
 | `invite_player` | invite, player, relationship: self or parent |
 | `stat_visibility` | team, stat_key, visible |
 

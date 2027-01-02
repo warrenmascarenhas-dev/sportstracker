@@ -54,7 +54,7 @@ Because the database is shared, anything changed or deleted on this computer is 
 
 ## Accounts and passwords
 
-The app sends no email, so you make codes and links with these commands and send them yourself. They act on the
+The app only emails invites, so you make codes and password links with these commands and send them yourself. They act on the
 shared database, so start the app once first. Each code or link is shown once.
 
 | Command | What it does |
@@ -69,23 +69,30 @@ shared database, so start the app once first. Each code or link is shown once.
 - Before sending a password link, check that the request really came from that person. Whoever has it gets the account.
 - Links start with `APP_URL` from `.env.local`, or http://localhost:3000 if it's empty.
 
-How it works, and the steps before opening the site, are in [the sign-up spec](docs/features/sign-up.md).
+## Invite emails
+
+Invites are sent through [Resend](https://resend.com) from `invites@sportnexiq.com`. The domain's DNS records are in Vercel.
+`RESEND_API_KEY` is set in Vercel for Production only. Without it, as on this computer, the app shows each link to copy
+instead. Links point to `APP_URL`, or https://www.sportnexiq.com on Vercel if that's empty.
+
+Resend's free plan allows 100 emails a day across all clubs. Bounced emails are listed in Resend.
+
+How accounts work, and the steps before opening the site, are in [the sign-up spec](docs/features/sign-up.md).
 
 ## Deploying to Vercel
 
 Every push to `main` runs `.github/workflows/deploy.yml`: the tests and type check, then a deploy to
 https://sportnexiq.vercel.app. If a check fails, nothing is deployed.
 
-- **The site is private.** Vercel's own login guards every address (Vercel Authentication, All Deployments).
-  Keep that on until the steps in [Opening the site](docs/features/sign-up.md#opening-the-site) are done. The
-  workflow fails if a stranger could open the site.
-- **Nobody can use the app there yet.** It has no database address set, so the hosted site stops at the sign-in page.
+- **The site is public**, at that address and https://www.sportnexiq.com. Vercel's own login guards every other deployment
+  address (Vercel Authentication, Standard Protection). The workflow checks both.
+- **It uses the shared Supabase database.** `DATABASE_URL` is set in Vercel for Production only.
 - **No token is stored in GitHub.** Vercel trusts this repository's `main` branch through the OIDC policy
   `sportnexiq-deploy-from-main`. Renaming or moving the repository breaks it until the policy is updated.
 
-## This is a local version
+## Before real teams use it
 
-Do not open it to the public or enter real players' details until the steps in
+Do not enter real players' details until the steps in
 [Opening the site](docs/features/sign-up.md#opening-the-site) are done. They include the privacy steps for minors.
 
 Differences from the spec:
@@ -94,9 +101,9 @@ Differences from the spec:
 |---|---|
 | Supabase database | Supabase, or PostgreSQL inside the app (PGlite) if none is set |
 | Access enforced by the server and database rules | Server only; the database refuses Supabase's web API |
-| Invite and reminder emails, push notifications | Not sent; invite links are shown to copy |
+| Reminder emails, push notifications | Not sent. Invites are emailed |
 | Roster import from CSV, Excel, photos, PDFs, web links | CSV and Excel only |
 | Live updates through Supabase Realtime | Sent by the app itself |
 
 Also not built yet: player photos, exporting or deleting one player's data, merging duplicate opponents,
-resending invites, and a history of role changes.
+and a history of role changes.

@@ -29,7 +29,8 @@ For each table and role, tests confirm what's allowed and what's refused, includ
 
 - Sign in with an email address and password. Only a salted, slow hash of the password is stored; see [sign-up](../features/sign-up.md).
 - Email invites work once, expire after 14 days, and only for the invited address.
-- Only a hash of each invite link is stored.
+- Only a hash of each invite link is stored. An emailed link isn't shown to the person who sent it.
+- Resend sends the emails, so it holds each address, the team name, the role and the link. Players' names are never in them. The privacy policy must name it.
 - Code attempts are rate-limited, and code users need approval.
 
 ## Players' data

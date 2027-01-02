@@ -21,7 +21,7 @@ export default async function MySettings({ searchParams }: { searchParams: Searc
         {([["notify_practice", "Practice"], ["notify_game", "Game"], ["notify_events", "Events"]] as const).map(([key, label]) => (
           <label key={key} className="flex items-center gap-2"><input type="checkbox" name={key} defaultChecked={user[key]} />{label}</label>
         ))}
-        <p className="muted">Your choices are saved, but this local version doesn't send email or push notifications.</p>
+        <p className="muted">Your choices are saved, but these notifications aren't sent yet.</p>
         <button className="btn btn-primary w-full">Save</button>
       </form>
       <ChangePasswordForm email={user.email} />

@@ -2,6 +2,7 @@ import { NewTeamForm } from "@/features/teams/NewTeamForm";
 import { Flash, Shell, type Search } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { one } from "@/lib/db";
+import { mailReady } from "@/lib/mail";
 import { redirect } from "next/navigation";
 
 export default async function NewTeam({ searchParams }: { searchParams: Search }) {
@@ -11,7 +12,7 @@ export default async function NewTeam({ searchParams }: { searchParams: Search }
   return (
     <Shell title="Create a team" userName={user.display_name}>
       <Flash error={error} />
-      <NewTeamForm timeZones={Intl.supportedValuesOf("timeZone")} year={new Date().getFullYear()} />
+      <NewTeamForm timeZones={Intl.supportedValuesOf("timeZone")} year={new Date().getFullYear()} mail={mailReady()} />
     </Shell>
   );
 }

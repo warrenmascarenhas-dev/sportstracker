@@ -52,16 +52,21 @@ jobs:
         run: |
           url=$(vercel deploy --prod --yes)
           echo "url=$url" >> "$GITHUB_OUTPUT"
-      # Strangers are stopped by Vercel's own login until the steps in docs/features/sign-up.md are done.
-      - name: Check the site is private
+      # The site's own addresses are public. Every other deployment address stays behind Vercel's login.
+      - name: Check who can open the site
         env:
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
         run: |
-          for url in "$DEPLOYMENT_URL" "https://sportnexiq.vercel.app"; do
-            answer=$(curl -sS -o /dev/null --max-time 30 -w '%{http_code} %{redirect_url}' "$url/sign-in")
-            echo "$url: $answer"
-            case "$answer" in
-              401*|"302 https://vercel.com/sso"*) ;;
-              *) echo "::error::$url is not behind Vercel's login. Turn on Vercel Authentication for All Deployments."; exit 1 ;;
+          for url in https://sportnexiq.vercel.app https://www.sportnexiq.com; do
+            page=$(curl -sS --fail --max-time 30 "$url/sign-in")
+            case "$page" in
+              *"Or try it as"*) echo "::error::$url lists the sample people."; exit 1 ;;
+              *'name="password"'*) echo "$url: sign-in page opens" ;;
+              *) echo "::error::$url doesn't show the sign-in page."; exit 1 ;;
             esac
           done
+          answer=$(curl -sS -o /dev/null --max-time 30 -w '%{http_code} %{redirect_url}' "$DEPLOYMENT_URL/sign-in")
+          case "$answer" in
+            401*|"302 https://vercel.com/sso"*) echo "$DEPLOYMENT_URL: private" ;;
+            *) echo "::error::$DEPLOYMENT_URL is not behind Vercel's login. Set Vercel Authentication to Standard Protection."; exit 1 ;;
+          esac

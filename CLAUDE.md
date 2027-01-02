@@ -3,7 +3,7 @@
 A web app for running a hockey team: roster, schedule, attendance and live game stats.
 Next.js (App Router), React, TypeScript, Tailwind CSS 4, PostgreSQL (Supabase through `pg`, or PGlite inside the app), Zod, Vitest.
 
-This is a local version. It must not be open to the public or given real players' details until the steps in
+The site is public, but must not be given real players' details until the steps in
 [Opening the site](docs/features/sign-up.md#opening-the-site) are done. See [README.md](README.md).
 
 ## Commands
@@ -30,7 +30,8 @@ preview shows an old build.
 ## Deploying
 
 A push to `main` deploys to https://sportnexiq.vercel.app through `.github/workflows/deploy.yml`, if the tests and
-type check pass. Keep Vercel Authentication on for all deployments until the owner decides to open the site.
+type check pass. The site is public; Vercel Authentication stays on Standard Protection, which keeps other deployment
+addresses private. `DATABASE_URL` and `RESEND_API_KEY` are set in Vercel for Production only.
 
 ## Next.js version
 
@@ -75,6 +76,10 @@ Import from `src/` with `@/`.
 - Only a sign-up code makes someone an owner of a new club. An invite never changes an account that already exists.
 - Picking a sample person needs `testSignInAllowed`: a local request and no `DATABASE_URL`.
 - Claim codes, invites and links with one `update` or `delete ... returning`, inside `inTransaction`.
+
+**Email**
+- `src/lib/mail.ts` sends through Resend. Links use `siteUrl()`, never the request's host. Without `RESEND_API_KEY`,
+  show links to copy. Never put a player's name in an email or log an address. Tests must stub `fetch`.
 
 **Live tracking**
 - Entries are queued on the device and may be sent late or more than once, so applying one twice must

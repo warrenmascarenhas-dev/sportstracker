@@ -13,7 +13,7 @@
 2. **Team name**, time zone, and season name with start and end dates.
 3. **Invite people** (can be skipped): paste or upload email addresses, or generate an invite code.
 
-**Roster spreadsheet.** The create page also takes an optional Excel (.xlsx) or CSV file, so the roster is added with the team. The Owner checks the column matching and a preview first. If there are columns headed "email", each is marked as a parent's or the player's (or left out), and an option creates an invite link for every address. Each link is shown once with **Email** (opens a written message in the Owner's mail app) and **Copy link**. Accepting it also links the person to their players. The app doesn't send the email itself.
+**Roster spreadsheet.** The create page also takes an optional Excel (.xlsx) or CSV file, so the roster is added with the team. The Owner checks the column matching and a preview first. If there are columns headed "email", each is marked as a parent's or the player's (or left out), and an option emails an invite to every address. A link that couldn't be emailed is shown once with **Email** (opens a written message in the Owner's mail app) and **Copy link**. Accepting it also links the person to their players.
 4. **Schedule** (can be skipped): paste a calendar link, or add events by hand later.
 
 The team exists after step 2. Leaving during step 3 or 4 loses nothing.
@@ -23,8 +23,12 @@ The team exists after step 2. Leaving during step 3 or 4 loses nothing.
 **By email**
 - Paste a list or upload a CSV, and choose a role for the group.
 - Each address gets a personal link that works once and expires after 14 days.
-- The list shows each invite as sent, accepted or expired, with resend and cancel.
-- Duplicate and invalid addresses are flagged before sending.
+- The app emails the link through Resend, from `invites@sportnexiq.com`. The email names the team and role, never a player.
+- If an email can't be sent, or email isn't set up, the link is shown once to copy.
+- The list shows each invite as emailed, not emailed, accepted or expired, with **Send again** and **Cancel**. Sending again makes a new link and stops the old one.
+- "Emailed" means Resend accepted it. Bounced emails are listed in Resend, not in the app.
+- In 24 hours a club can send 100 invite emails, and 3 to the same address.
+- Duplicate and invalid addresses are left out.
 
 **By code**
 - One shareable code and link per team. It can be replaced or switched off.

@@ -11,7 +11,7 @@
 | Offline storage | IndexedDB, through Dexie | Keeps unsent stats safe if the browser closes |
 | Installable app and push | Web app manifest, service worker, Web Push | Home screen icon and notifications without app stores |
 | Input checks | Zod | The same rules on the device and the server |
-| Email | A transactional email provider (choose in Phase 1) | Invites and notifications |
+| Email | Resend | Invites; notifications later |
 | Hosting | Vercel | Built for Next.js; separate preview for each change |
 | Tests | Vitest, Playwright, pgTAP | Formulas, full user flows, database access rules |
 

@@ -129,6 +129,8 @@ create table if not exists invite (
   used_at timestamptz,
   revoked_at timestamptz
 );
+-- When it was emailed. Empty if the link was only shown to copy.
+alter table invite add column if not exists emailed_at timestamptz;
 -- Players a person is linked to when they accept, such as a parent's children from a roster spreadsheet.
 create table if not exists invite_player (
   invite_id uuid not null references invite on delete cascade,

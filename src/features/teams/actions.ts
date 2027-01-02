@@ -11,11 +11,15 @@ import { requireUser, type User } from "@/lib/auth";
 import { fail, field, requireTeam } from "@/lib/context";
 import { inTransaction, isUuid, one, q } from "@/lib/db";
 import { isEmail } from "@/lib/email";
+import { mailReady } from "@/lib/mail";
 import { can, ROLES, STATS, type Role } from "@/lib/permissions";
 import { isTimeZone } from "@/lib/time";
 import { deleteTeamData } from "./deleteTeam";
+import { ADDRESS_LIMIT, CLUB_LIMIT, emailInvites, type NewInvite } from "./inviteMail";
 import { acceptInviteAs, askToJoin, findJoinTeam, JOIN_ROLES, newInvite } from "./invites";
 import { imageType, MAX_LOGO_BYTES } from "./logo";
+
+const LIMITED = `Some invites weren't emailed: a club can send ${CLUB_LIMIT} a day, and one address gets at most ${ADDRESS_LIMIT}.`;
 
 /** Creates the team and its first season. Only for Owners: a club comes from a sign-up code, never from here. */
 async function insertTeam(user: User, form: FormData): Promise<{ error: string; at: string } | { id: string; seasonId: string; name: string }> {
@@ -40,9 +44,10 @@ export async function createTeam(form: FormData) {
 
 const sheetLinks = z.array(z.object({ email: z.string().max(200).refine(isEmail), role: z.enum(["parent", "player"]), player: z.number().int().min(0) })).max(400);
 
+/** `token` is empty for an invite that was emailed: only its owner needs the link. */
 export interface SheetTeam {
   id: string; name: string; saved: number; errors: string[];
-  invites: { email: string; token: string; roles: Role[]; players: string[] }[];
+  invites: { email: string; token: string; roles: Role[]; players: string[]; sent: boolean }[];
 }
 
 /** A new team with its roster from a spreadsheet. `links` says whose email goes with which row of `rows`. */
@@ -65,15 +70,18 @@ export async function createTeamFromSheet(form: FormData, rows: PlayerRow[], lin
   for (const link of emails.data)
     if (ids[link.player]) byEmail.set(link.email.toLowerCase(), [...(byEmail.get(link.email.toLowerCase()) ?? []), link]);
   if (byEmail.size > 100) errors.push("Only the first 100 email addresses got an invite link.");
-  const invites: SheetTeam["invites"] = [];
+  const made: (NewInvite & { players: string[] })[] = [];
   for (const [email, mine] of [...byEmail].slice(0, 100)) {
     const roles = [...new Set<Role>(mine.map((l) => l.role))];
     const { id, token } = await newInvite(team.id, email, roles);
     for (const l of mine)
       await q("insert into invite_player values ($1,$2,$3) on conflict do nothing", [id, ids[l.player], l.role === "player" ? "self" : "parent"]);
     const names = [...new Set(mine.map((l) => `${players.data[l.player].first_name} ${players.data[l.player].last_name}`))];
-    invites.push({ email, token, roles, players: names });
+    made.push({ id, email, token, roles, players: names });
   }
+  const { sent, limited } = await emailInvites(team.id, made);
+  if (limited) errors.push(LIMITED);
+  const invites = made.map(({ id, ...rest }) => ({ ...rest, sent: sent.has(id), token: sent.has(id) ? "" : rest.token }));
   return { id: team.id, name: team.name, saved: new Set(ids.filter(Boolean)).size, errors, invites };
 }
 
@@ -147,6 +155,20 @@ export async function saveVisibility(teamId: string, form: FormData) {
 const grantable = (values: FormDataEntryValue[], isOwner: boolean) =>
   values.map(String).filter((r): r is Role => (ROLES as readonly string[]).includes(r) && (r !== "owner" || isOwner));
 
+/** Emails the invites, then goes back to settings. Links that weren't emailed are shown there once, for copying. */
+async function sendInvites(teamId: string, made: NewInvite[], skipped = 0): Promise<never> {
+  const { sent, limited } = await emailInvites(teamId, made);
+  const left = made.filter((i) => !sent.has(i.id));
+  const query = new URLSearchParams();
+  if (sent.size) query.set("message", `${sent.size} invite${sent.size === 1 ? "" : "s"} emailed.`);
+  if (left.length) query.set("invites", left.map((i) => `${i.email}|${i.token}`).join(","));
+  const copy = mailReady() && left.length && `${left.length} not emailed. Copy ${left.length === 1 ? "the link" : "the links"} under Invite people now. You won't see ${left.length === 1 ? "it" : "them"} again.`;
+  const problems = [copy, limited && LIMITED, skipped && `${skipped} invalid address(es) skipped.`].filter(Boolean);
+  if (problems.length) query.set("error", problems.join(" "));
+  revalidatePath(`/t/${teamId}/settings`);
+  redirect(`/t/${teamId}/settings?${query}`);
+}
+
 export async function createInvites(teamId: string, form: FormData) {
   const ctx = await requireTeam(teamId, "team.manage");
   const file = form.get("file");
@@ -157,14 +179,18 @@ export async function createInvites(teamId: string, form: FormData) {
   const all = [...new Set(text.split(/[\s,;]+/).map((e) => e.toLowerCase()).filter(Boolean))];
   const good = all.filter(isEmail).slice(0, 100);
   if (!good.length) fail(`/t/${teamId}/settings`, "No valid email addresses found.");
-  const links: string[] = [];
-  for (const email of good) {
-    links.push(`${email}|${(await newInvite(teamId, email, roles)).token}`);
-  }
-  // No email service is connected locally, so the links are shown once for copying.
-  const skipped = all.length - good.length;
-  redirect(`/t/${teamId}/settings?invites=${encodeURIComponent(links.join(","))}` +
-    (skipped ? `&error=${encodeURIComponent(`${skipped} invalid address(es) skipped.`)}` : ""));
+  const made: NewInvite[] = [];
+  for (const email of good) made.push({ email, roles, ...(await newInvite(teamId, email, roles)) });
+  await sendInvites(teamId, made, all.length - good.length);
+}
+
+/** A fresh link for someone who hasn't joined. The old one stops working, as only its hash was kept. */
+export async function resendInvite(teamId: string, inviteId: string) {
+  await requireTeam(teamId, "team.manage");
+  const old = isUuid(inviteId) ? await one<{ email: string; roles: Role[] }>(
+    "select email, roles from invite where id = $1 and team_id = $2 and used_at is null and revoked_at is null", [inviteId, teamId]) : undefined;
+  if (!old) fail(`/t/${teamId}/settings`, "That invite was already used, cancelled or replaced.");
+  await sendInvites(teamId, [{ ...old, ...(await newInvite(teamId, old.email, old.roles)) }]);
 }
 
 export async function revokeInvite(teamId: string, inviteId: string) {

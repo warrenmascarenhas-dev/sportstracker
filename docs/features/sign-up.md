@@ -7,7 +7,7 @@
 - A new owner signs up with a **sign-up code** that you give them.
 - Everyone else creates their account when they open an invite or a team's join link.
 - Everyone signs in with an email address and a password.
-- The app sends no email. Addresses aren't checked, and you make password reset links with a command.
+- The app emails invites only. Addresses aren't checked, and you make password reset links with a command.
 - The hosted site stays private for now. See [Opening the site](#opening-the-site).
 
 ### Decided
@@ -84,7 +84,7 @@ The page must now open without signing in.
 | No longer valid | "This invite or code is no longer valid." | As now |
 
 **An invite must never set a password on an account that already exists**, even one without a password.
-Team Admins can see and copy invite links, so this would let an Admin take over someone else's account.
+Team Admins can see and copy links that weren't emailed, so this would let an Admin take over someone else's account.
 
 ### Choose a password: `/password/[token]`
 
@@ -260,7 +260,7 @@ Don't call `redirect` inside a database transaction: it works by throwing an err
 - **Anyone can lock an address out for 15 minutes** by typing wrong passwords. People already signed in aren't affected.
 - **The sign-up page's own limits count per network.** People on one rink's Wi-Fi share a limit of 10 new accounts in
   15 minutes from join links.
-- **Resets depend on you.** Add an email service before there are many teams.
+- **Resets depend on you.** Send them by email before there are many teams, now that invites are.
 
 ## Tests
 
@@ -299,8 +299,8 @@ way in stops working.
 
 ## Opening the site
 
-Today https://sportnexiq.vercel.app shows Vercel's own login before any page of the app. Only people with access to
-the Vercel project get past it. That's deliberate, and a new owner couldn't reach `/sign-up` until it's removed.
+The owner opened https://sportnexiq.vercel.app and https://www.sportnexiq.com on 1 January 2027, before every step was done.
+Until steps 2 to 5 are finished, don't enter real players' details or give codes to other owners.
 
 Do these in order:
 
@@ -308,16 +308,16 @@ Do these in order:
 2. [ ] The [privacy steps](../technical/security-and-privacy.md#players-data) are done. Many players are minors, so
    this comes before any real player's details.
 3. [ ] Decide whether the live site should have its own database. Today local work shares it.
-4. [ ] Set `DATABASE_URL` in Vercel for Production only. Check that `certs/prod-ca-2021.crt` is included in the
-   deployed app, and that the number of connections fits Supabase's limit.
+4. [ ] Set `DATABASE_URL` in Vercel for Production only (done; the deployed app connects). Still to check: that the
+   number of connections fits Supabase's limit.
 5. [ ] With Vercel's login still on, try the hosted site: sign up, create a team, invite someone, track a game.
    Live updates are sent within one copy of the app, so viewers on another copy may wait up to 15 seconds.
-6. [ ] Change the **Check the site is private** step in `.github/workflows/deploy.yml`. It fails every deploy to a
-   public site. Check instead that `/sign-in` opens and doesn't list sample people.
-7. [ ] In Vercel, open the **sportnexiq** project, then **Settings**, then **Deployment Protection**. Under **Vercel
+6. [x] The deploy workflow checks that `/sign-in` opens, doesn't list sample people, and that other deployment
+   addresses stay private.
+7. [x] In Vercel, open the **sportnexiq** project, then **Settings**, then **Deployment Protection**. Under **Vercel
    Authentication**, change **All Deployments** to **Standard Protection**, which is meant to open the live address and
    keep test versions private.
-8. [ ] Open the site in a private browser window. If Vercel's login still appears, either add your own domain or turn
+8. [x] Open the site in a private browser window. If Vercel's login still appears, either add your own domain or turn
    Vercel Authentication off. Turning it off also makes test versions public.
 
 To close the site again, set it back to **All Deployments**.

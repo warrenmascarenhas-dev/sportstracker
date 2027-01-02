@@ -1,13 +1,14 @@
 import { Flash, type Search } from "@/components/ui";
-import { addOwner, addSeason, archiveTeam, createInvites, newJoinCode, removeLogo, revokeInvite, saveMember, saveTeam, saveVisibility } from "@/features/teams/actions";
+import { addOwner, addSeason, archiveTeam, createInvites, newJoinCode, removeLogo, resendInvite, revokeInvite, saveMember, saveTeam, saveVisibility } from "@/features/teams/actions";
 import { calendarRefresh, removeCalendar } from "@/features/schedule/actions";
 import { CalendarImport } from "@/features/schedule/CalendarImport";
 import { SaveAll } from "@/features/teams/SaveAll";
 import { LogoUpload } from "@/features/teams/TeamLogo";
 import { requireTeam } from "@/lib/context";
 import { one, q } from "@/lib/db";
+import { mailReady } from "@/lib/mail";
 import { can, STATS } from "@/lib/permissions";
-import { fmtDateTime } from "@/lib/time";
+import { fmtDate, fmtDateTime } from "@/lib/time";
 
 const GRANTABLE = ["admin", "coach", "contributor", "parent", "player"];
 
@@ -21,7 +22,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
        (select string_agg(p.first_name || ' ' || p.last_name, ', ') from membership_player mp join player p on p.id = mp.player_id where mp.membership_id = m.id) as players
      from membership m join users u on u.id = m.user_id where m.team_id = $1 and m.status <> 'removed' order by m.status desc, u.display_name`, [team]);
   const players = await q<{ id: string; name: string }>("select id, first_name || ' ' || last_name as name from player where team_id = $1 order by last_name", [team]);
-  const pendingInvites = await q<{ id: string; email: string; used_at: Date | null; revoked_at: Date | null; expires_at: Date }>(
+  const pendingInvites = await q<{ id: string; email: string; used_at: Date | null; revoked_at: Date | null; expires_at: Date; emailed_at: Date | null }>(
     "select * from invite where team_id = $1 and revoked_at is null order by expires_at desc limit 50", [team]);
   const vis = new Map((await q<{ stat_key: string; visible: boolean }>("select * from stat_visibility where team_id = $1", [team])).map((v) => [v.stat_key, v.visible]));
   const calendar = await one<{ url: string; last_success_at: Date | null; last_error: string | null }>("select * from calendar_source where team_id = $1", [team]);
@@ -70,7 +71,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
         <h2>Invite people</h2>
         {invites && (
           <div className="notice space-y-1">
-            <p>Email isn't connected in this local version. Copy each link and send it yourself. They're shown once.</p>
+            <p>{mailReady() ? "These weren't emailed." : "Email isn't connected."} Copy each link and send it yourself. They're shown once.</p>
             {invites.split(",").map((i) => { const [email, token] = i.split("|"); return <p key={token} className="break-all">{email}: <a className="link" href={`/join/${token}`}>/join/{token}</a></p>; })}
           </div>
         )}
@@ -78,12 +79,17 @@ export default async function Settings({ params, searchParams }: { params: Promi
           <label className="label">Email addresses<textarea name="emails" className="input" /></label>
           <label className="label">Or upload a CSV<input type="file" name="file" accept=".csv,.txt" className="input" /></label>
           {roleBoxes(["parent"])}
-          <button className="btn btn-primary w-full">Create invite links</button>
+          <button className="btn btn-primary w-full">{mailReady() ? "Email invites" : "Create invite links"}</button>
         </form>
         {pendingInvites.map((i) => (
           <div key={i.id} className="flex items-center justify-between gap-2 text-sm">
-            <span>{i.email} · {i.used_at ? "accepted" : i.expires_at < new Date() ? "expired" : "waiting"}</span>
-            {!i.used_at && <form action={revokeInvite.bind(null, team, i.id)}><button className="btn btn-small">Cancel</button></form>}
+            <span className="min-w-0 [overflow-wrap:anywhere]">{i.email} · {i.used_at ? "accepted" : i.expires_at < new Date() ? "expired" : i.emailed_at ? `emailed ${fmtDate(i.emailed_at, tz)}` : "not emailed"}</span>
+            {!i.used_at && (
+              <div className="flex shrink-0 gap-2">
+                <form action={resendInvite.bind(null, team, i.id)}><button className="btn btn-small" aria-label={`${mailReady() ? "Send again" : "New link"} for ${i.email}`}>{mailReady() ? "Send again" : "New link"}</button></form>
+                <form action={revokeInvite.bind(null, team, i.id)}><button className="btn btn-small" aria-label={`Cancel the invite for ${i.email}`}>Cancel</button></form>
+              </div>
+            )}
           </div>
         ))}
         <p>Invite code: {ctx.team.join_code ? <a className="link" href={`/join/${ctx.team.join_code}`}>/join/{ctx.team.join_code}</a> : "switched off"}</p>

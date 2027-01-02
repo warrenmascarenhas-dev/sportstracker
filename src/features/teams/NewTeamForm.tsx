@@ -6,7 +6,7 @@ import { emailColumns, emailsIn, matchColumns, playersIn, readTable, rowProblem,
 import { createTeam, createTeamFromSheet, type SheetTeam } from "./actions";
 import { SheetInvites } from "./SheetInvites";
 
-export function NewTeamForm({ timeZones, year }: { timeZones: string[]; year: number }) {
+export function NewTeamForm({ timeZones, year, mail }: { timeZones: string[]; year: number; mail: boolean }) {
   const [table, setTable] = useState<string[][]>([]);
   const [columns, setColumns] = useState<Columns>({});
   const [emails, setEmails] = useState<(Omit<EmailColumn, "role"> & { role: InviteRole | "" })[]>([]);
@@ -117,7 +117,7 @@ export function NewTeamForm({ timeZones, year }: { timeZones: string[]; year: nu
             {addresses > 0 && (
               <label className="flex items-start gap-2">
                 <input type="checkbox" className="mt-1" checked={invite} onChange={(e) => setInvite(e.target.checked)} />
-                <span>Create invite links for the {addresses === 1 ? "email address" : `${addresses} email addresses`} in this file</span>
+                <span>{mail ? "Email invites to" : "Create invite links for"} the {addresses === 1 ? "email address" : `${addresses} email addresses`} in this file</span>
               </label>
             )}
           </>
