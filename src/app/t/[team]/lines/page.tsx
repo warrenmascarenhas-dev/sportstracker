@@ -15,7 +15,7 @@ export default async function Lines({ params, searchParams }: { params: Promise<
   return (
     <>
       <h1>Line stats</h1>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {[["", "All"], ["full", "Full strength"], ["powerplay", "Powerplay"], ["shorthanded", "Short handed"]].map(([v, label]) => (
           <Link key={v} href={v ? `?strength=${v}` : "?"} className={`btn btn-small flex-1 ${(filter ?? "") === v ? "btn-primary" : ""}`}>{label}</Link>
         ))}

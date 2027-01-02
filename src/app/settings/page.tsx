@@ -2,19 +2,24 @@ import Link from "next/link";
 import { signOut } from "@/features/account/actions";
 import { ChangePasswordForm } from "@/features/account/forms";
 import { deleteTeam, saveMySettings } from "@/features/teams/actions";
+import { menuTeam } from "@/features/teams/server";
+import { TeamNav } from "@/components/TeamNav";
 import { Flash, Shell, type Search } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
+import { can } from "@/lib/permissions";
 
 export default async function MySettings({ searchParams }: { searchParams: Search }) {
   const user = await requireUser("/settings");
-  const { error, message } = await searchParams;
+  const { error, message, team } = await searchParams;
+  const menu = await menuTeam(user, team);
   const teams = await q<{ id: string; name: string; archived_at: Date | null }>(
     "select t.id, t.name, t.archived_at from team t join client_owner c on c.client_id = t.client_id where c.user_id = $1 order by t.name", [user.id]);
   return (
-    <Shell title="My settings">
+    <Shell title="My settings" nav={menu && <TeamNav teamId={menu.team.id} settings={can(menu.roles, "team.manage")} />}>
       <Flash error={error} message={message} />
       <form action={saveMySettings} className="card space-y-3">
+        {menu && <input type="hidden" name="team" value={menu.team.id} />}
         <p className="muted">{user.email}</p>
         <label className="label">Name<input className="input" name="display_name" defaultValue={user.display_name} /></label>
         <h2>Notifications</h2>

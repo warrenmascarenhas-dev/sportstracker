@@ -36,7 +36,7 @@ After signing in:
 - Someone on one team lands on that Team Page.
 - Someone on several teams, who is not an Owner, gets a simple team list.
 
-Inside a team, phones show a bottom bar with **Home, Roster, Calendar, Games**. Larger screens show the same links down the side. While a game is live, a banner on every team page links to it.
+Inside a team, phones and tablets show a bar with **Home, Roster, Calendar, Games** that stays at the bottom, whichever way up they're held. Owners and Admins also get **Settings**. Computers show the same links as tabs in the header. **My settings** keeps the menu of the team it was opened from. Client Home, the team list and **Create a team** have no menu, because they aren't part of one team. While a game is live, a banner on every team page links to it.
 
 ## Changes from the flow diagram
 

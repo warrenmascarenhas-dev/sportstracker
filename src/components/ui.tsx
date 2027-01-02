@@ -25,8 +25,8 @@ export const OwnStatsNote = ({ linked }: { linked: boolean }) => (
 /** The full logo, for dark backgrounds. */
 export const BrandLogo = ({ className }: { className: string }) => <img src="/brand/sportnexiq-logo.svg" alt="SportNexIQ" width={641} height={96} className={`w-auto ${className}`} />;
 
-/** A page outside a team. Without a title, the logo is the heading. */
-export function Shell({ title, userName, children }: { title?: string; userName?: string; children: React.ReactNode }) {
+/** A page outside a team. Without a title, the logo is the heading. `nav` is a team's menu. */
+export function Shell({ title, userName, nav, children }: { title?: string; userName?: string; nav?: React.ReactNode; children: React.ReactNode }) {
   return (
     <>
       <header className="topbar">
@@ -39,8 +39,9 @@ export function Shell({ title, userName, children }: { title?: string; userName?
           ) : <h1><BrandLogo className="h-10 sm:h-12" /></h1>}
           {userName && <Link className="link text-sm" href="/settings">{userName}</Link>}
         </div>
+        {nav && <div className="mx-auto max-w-2xl wide:px-4">{nav}</div>}
       </header>
-      <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">{children}</main>
+      <main className={`mx-auto max-w-2xl space-y-4 px-4 pt-6 ${nav ? "pb-28 wide:pb-6" : "pb-6"}`}>{children}</main>
     </>
   );
 }

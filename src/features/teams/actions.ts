@@ -325,5 +325,6 @@ export async function saveMySettings(form: FormData) {
   await q("update users set display_name = $2, notify_practice = $3, notify_game = $4, notify_events = $5 where id = $1",
     [user.id, field(form, "display_name").slice(0, 80) || user.display_name,
      form.get("notify_practice") === "on", form.get("notify_game") === "on", form.get("notify_events") === "on"]);
-  redirect("/settings?message=Saved.");
+  const team = field(form, "team");
+  redirect(`/settings?message=Saved.${isUuid(team) ? `&team=${team}` : ""}`);
 }

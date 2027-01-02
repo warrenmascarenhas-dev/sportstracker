@@ -52,7 +52,7 @@ The team exists after step 2. Leaving during step 3 or 4 loses nothing.
 
 **Delete a team (Owner only):** on the Owner's **My settings** page, which also lists archived teams. The Owner types the team's name to confirm. It permanently removes the roster, schedule, games, stats, notes, logo and invites. People keep their accounts, and only the team's name, who deleted it and when are recorded.
 
-**Team logo:** shown beside the team name on every team page and on Client Home. Owners and Admins select it there, or in settings, to add or change it; settings also has **Remove logo**. Everyone else just sees it. PNG, JPG or WebP; the picture is shrunk before it's sent.
+**Team logo:** shown beside the team name on every team page and on Client Home. An Owner selects it there, or in settings, to add or change it. For everyone else it's a link to the team's Home page, with the SportNexIQ logo if the team has none; Admins change it in settings. Settings also has **Remove logo**. PNG, JPG or WebP; the picture is shrunk before it's sent.
 
 Removing a member removes their access at once, but keeps the stats and notes they entered.
 

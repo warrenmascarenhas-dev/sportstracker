@@ -70,7 +70,7 @@ export function FaceoffsTracker({ gameId, userId, base }: { gameId: string; user
         </div>
       </div>
       {/* Stays at the bottom of the screen, above the phone menu, so saving and undoing never need scrolling. */}
-      <div className="card sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 space-y-2 shadow-xl sm:bottom-3">
+      <div className="card sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 space-y-2 shadow-xl wide:bottom-3">
         <p className="font-medium">3. Outcome <span className="muted font-normal">{player && view ? `saves for ${playerLabel(view, player)}` : "choose a player first"}</span></p>
         <div className="flex gap-2">
           {OUTCOMES.map(([key, label]) => (

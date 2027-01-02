@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* `wide` is a computer: room for tabs in the header. Phones and tablets, either way up, keep the menu at the bottom. */
+@custom-variant wide (@media (width >= 40rem) and (height >= 30rem) and (pointer: fine));
+/* A phone on its side. */
+@custom-variant short (@media (height < 30rem));
+
 /* Night game: black everywhere, with one job for each colour.
    Purple is us and the main action. Blue is them, and links. Dark on every device. */
 :root {
