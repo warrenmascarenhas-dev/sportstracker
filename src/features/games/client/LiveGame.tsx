@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Momentum } from "../Momentum";
 import { fmtDateTime } from "@/lib/time";
+import { cancelStart } from "../actions";
 import { periodName } from "../types";
 import { LiveRoster } from "./LiveRoster";
 import { PeriodControls } from "./PeriodControls";
@@ -17,6 +18,7 @@ export function LiveGame({ gameId, userId, base }: { gameId: string; userId: str
   const allowed = (["goals", "faceoffs", "shots"] as const).filter((s) => view.can[s]);
   const closed = game.stage === "ended" || game.stage === "locked";
   const buttons = closed ? [] : allowed;
+  const recorded = tracker.events.some((e) => ["goal", "shot", "faceoff", "penalty"].includes(e.type));
   return (
     <div className="space-y-4">
       <div className="scoreboard rink py-7 text-center">
@@ -35,6 +37,13 @@ export function LiveGame({ gameId, userId, base }: { gameId: string; userId: str
         </div>
       )}
       <PeriodControls game={tracker} teamId={game.teamId} gameId={gameId} />
+      {view.can.cancelStart && !recorded && (
+        <form action={cancelStart.bind(null, game.teamId, gameId)} className="card space-y-2"
+          onSubmit={(e) => { if (!confirm("Cancel the start? The game goes back to not started.")) e.preventDefault(); }}>
+          <p>Started by accident? You can cancel until something is recorded.</p>
+          <button className="btn w-full">Cancel start</button>
+        </form>
+      )}
       {closed && allowed.length > 0 && <Link href={`${base}/goals`} prefetch={false} className="link block text-sm">Correct stats (needs a reason)</Link>}
       <LiveRoster rows={view.roster ?? []} live={game.stage === "live"} shots={summary.shots} teamBase={`/t/${game.teamId}`} />
       {game.stage !== "scheduled" && <Momentum points={summary.momentum} milestones={summary.milestones ?? []} />}

@@ -1,4 +1,5 @@
 // Runs the form actions against a real in-memory database. Only Next.js itself is stubbed.
+import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ user: null as any }));
@@ -22,7 +23,7 @@ import * as schedule from "@/features/schedule/actions";
 import * as games from "@/features/games/actions";
 import { arrangeForwards } from "@/features/games/forwards";
 import { gameRosterRows, rosterRows } from "@/features/roster/server";
-import { loadGame } from "@/features/games/server";
+import { applyOps, loadEvents, loadGame } from "@/features/games/server";
 import { seasonTotals } from "@/features/stats";
 import { menuTeam, openTeams } from "@/features/teams/server";
 import { loadAccess } from "@/lib/context";
@@ -280,6 +281,52 @@ describe("running a game", () => {
     expect(arrange(["c", "l", "r"])).toEqual(["l", "c", "r"]);
     expect(arrange(["c", "r"])).toEqual(["", "c", "r"]);
     expect(arrange(["c", "c2", "d"])).toEqual(["c2", "c", "d"]);
+  });
+
+  it("cancels a start made by accident, until something is recorded", async () => {
+    await become("owner@demo.test");
+    const today = new Date().toISOString().slice(0, 10);
+    const day = { date: today, start: "00:30", end: "01:30" };
+    const event = (await run(schedule.saveEvent(team, null, form({ type: "game", ...day, opponent: "Herons" })))).match(/events\/([\w-]+)/)![1];
+    const game = (await one("select id from game where event_id = $1", [event]))!.id;
+    // Already on game day whatever the clock says in the team's time zone.
+    await q("update event set starts_at = now(), ends_at = now() + interval '1 hour' where id = $1", [event]);
+    const players = await q("select p.id, r.position from roster_entry r join player p on p.id = r.player_id where p.team_id = $1", [team]);
+    const goalie = players.find((p) => p.position === "G")!.id;
+    const start = () => run(games.saveSetup(team, game, form({ dressed: players.map((p) => p.id), goalie, intent: "start" })));
+    const stage = async () => (await one("select stage from game where id = $1", [game]))!.stage;
+    const path = `/t/${team}/games/${game}`;
+
+    expect(await run(games.cancelStart(team, game))).toContain("isn't live");
+    expect(await start()).toBe(path);
+
+    // A coach can start a game but not cancel the start.
+    await become("coach@demo.test");
+    await run(games.cancelStart(team, game)).catch(() => {});
+    expect(await stage()).toBe("live");
+
+    await become("admin@demo.test");
+    const ctx = (await loadAccess(state.user, team))!;
+    const shot = { op: "add", event: { id: randomUUID(), type: "shot", side: "us", strength: null, players: [], details: {}, occurredAt: Date.now(), recordedBy: "" } };
+    expect((await applyOps(ctx, game, [shot]))[0].status).toBe("ok");
+    expect(await run(games.cancelStart(team, game))).toContain("Undo it first");
+    expect(await stage()).toBe("live");
+
+    await applyOps(ctx, game, [{ op: "void", id: shot.event.id }]);
+    expect(await run(games.cancelStart(team, game))).toContain("Start cancelled");
+    expect(await stage()).toBe("scheduled");
+    expect(await loadEvents(game)).toEqual([]);
+    expect((await loadGame(game, team))!.lineup!.dressed.length).toBe(players.length);
+    expect((await applyOps(ctx, game, [{ ...shot, event: { ...shot.event, id: randomUUID() } }]))[0].status).toBe("rejected");
+
+    // It can be started again cleanly, and cancelled again.
+    await start();
+    expect((await loadEvents(game)).map((e) => e.type).sort()).toEqual(["goalie_change", "period_start"]);
+    await run(games.cancelStart(team, game));
+
+    // The event can still be changed to something other than a game.
+    expect(await run(schedule.saveEvent(team, event, form({ type: "practice", title: "Practice", ...day })))).toContain("Saved");
+    expect(await one("select 1 from game where id = $1", [game])).toBeUndefined();
   });
 
   it("goes from lineup to locked and updates season totals", async () => {

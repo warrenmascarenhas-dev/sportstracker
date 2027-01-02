@@ -12,7 +12,7 @@ import { computeGame } from "@/sports/hockey/stats";
 
 export default async function GamePage({ params, searchParams }: { params: Promise<{ team: string; game: string }>; searchParams: Search }) {
   const { team, game: gameId } = await params;
-  const { error } = await searchParams;
+  const { error, message } = await searchParams;
   const ctx = await teamContext(team);
   const game = await loadGame(gameId, team);
   if (!game) notFound();
@@ -26,8 +26,9 @@ export default async function GamePage({ params, searchParams }: { params: Promi
   const periods = Object.entries(stats.periods);
   return (
     <>
-      <Flash error={error} />
-      <LiveGame gameId={gameId} userId={ctx.user.id} base={base} />
+      <Flash error={error} message={message} />
+      {/* The key loads the game afresh when its stage changes. */}
+      <LiveGame key={game.stage} gameId={gameId} userId={ctx.user.id} base={base} />
       {periods.length > 0 && game.stage !== "scheduled" && game.stage !== "live" && (
         <div className="card overflow-x-auto">
           <h2>By period</h2>

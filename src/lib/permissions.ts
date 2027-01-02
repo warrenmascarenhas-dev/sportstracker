@@ -23,6 +23,7 @@ const table = {
   "attendance.readNotes": staff,
   "game.view": everyone,
   "game.setup": staff,
+  "game.cancelStart": managers,
   "game.assign": managers,
   "game.recordAny": managers,
   "game.dashboard": staff,

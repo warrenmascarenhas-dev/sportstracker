@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { fail, field, requireTeam } from "@/lib/context";
-import { isUuid, one, q } from "@/lib/db";
+import { inTransaction, isUuid, one, q } from "@/lib/db";
 import { can } from "@/lib/permissions";
 import { dayKey } from "@/lib/time";
 import type { Lineup } from "@/sports/hockey/stats";
@@ -76,6 +76,30 @@ export async function saveSetup(teamId: string, gameId: string, form: FormData) 
   publish(gameId);
   revalidatePath(`/t/${teamId}`, "layout");
   redirect(field(form, "intent") === "start" ? `/t/${teamId}/games/${gameId}` : `${path}?message=Lineup saved.`);
+}
+
+/** Puts a game started by accident back to not started. Refused once anything counts towards the stats. */
+export async function cancelStart(teamId: string, gameId: string) {
+  const ctx = await requireTeam(teamId, "game.cancelStart");
+  const path = `/t/${teamId}/games/${gameId}`;
+  if (!(await loadGame(gameId, teamId))) fail(`/t/${teamId}/games`, "Game not found.");
+  const problem = await inTransaction(async (tx) => {
+    // The lock makes entries sent at the same moment wait. See applyOne.
+    const { rows: [game] } = await tx.query<{ stage: string }>("select stage from game where id = $1 for update", [gameId]);
+    if (game?.stage !== "live") return "This game isn't live.";
+    const { rows: recorded } = await tx.query(
+      "select 1 from game_event where game_id = $1 and voided_at is null and type in ('goal','shot','faceoff','penalty') limit 1", [gameId]);
+    if (recorded.length) return "Something has been recorded in this game. Undo it first, then cancel the start.";
+    await tx.query("update game_event set voided_at = now(), voided_by = $2 where game_id = $1 and voided_at is null", [gameId, ctx.user.id]);
+    // Lines changed since the false start were never played.
+    await tx.query("update game set stage = 'scheduled', started_at = null, lineup = lineup - 'pastUnits' where id = $1", [gameId]);
+    await tx.query("insert into change_log (team_id, game_id, user_id, action) values ($1,$2,$3,'cancelled the start')", [teamId, gameId, ctx.user.id]);
+    return "";
+  });
+  if (problem) fail(path, problem);
+  publish(gameId);
+  revalidatePath(`/t/${teamId}`, "layout");
+  redirect(`${path}?message=Start cancelled. The lineup and trackers are kept.`);
 }
 
 export async function finishGame(teamId: string, gameId: string, form: FormData) {

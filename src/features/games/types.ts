@@ -20,7 +20,7 @@ export interface GameView {
   };
   serverNow: number;
   userId: string;
-  can: { goals: boolean; shots: boolean; faceoffs: boolean; correct: boolean };
+  can: { goals: boolean; shots: boolean; faceoffs: boolean; correct: boolean; cancelStart: boolean };
   /** Followers get no events, lineup or player list. */
   level: "staff" | "tracker" | "follower";
   events: GameEvent[];

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getDb, isUuid, one, q } from "@/lib/db";
+import { getDb, inTransaction, isUuid, one, q } from "@/lib/db";
 import { can, canRecord, type TrackStat } from "@/lib/permissions";
 import type { TeamContext } from "@/lib/context";
 import { computeGame, gameStatRows, momentum, type GameEvent, type Lineup } from "@/sports/hockey/stats";
@@ -98,7 +98,8 @@ export async function gameState(ctx: TeamContext, game: Game): Promise<GameView>
     },
     serverNow: Date.now(),
     userId: ctx.user.id,
-    can: { goals: may("goals"), shots: may("shots"), faceoffs: may("faceoffs"), correct: can(ctx.roles, "game.lock") },
+    can: { goals: may("goals"), shots: may("shots"), faceoffs: may("faceoffs"), correct: can(ctx.roles, "game.lock"),
+      cancelStart: game.stage === "live" && can(ctx.roles, "game.cancelStart") },
     level,
     events: visibleEvents,
     lineup: level === "follower" ? null : game.lineup,
@@ -202,13 +203,20 @@ async function applyOne(ctx: TeamContext, game: Game, op: Op): Promise<OpResult>
     // After locking, only a correction with a reason changes official stats. Anything else waits.
     const held = locked && !correcting;
     const occurred = Math.min(e.occurredAt, Date.now() + 60_000);
-    await q(
-      `insert into game_event (id, game_id, team_id, type, side, strength, players, details, occurred_at, recorded_by,
-         period_override, needs_details, held)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) on conflict (id) do nothing`,
-      [e.id, game.id, game.team_id, e.type, e.side, e.type === "goal" ? (e.strength ?? "full") : null,
-       JSON.stringify(e.players), e.details, new Date(occurred), ctx.user.id,
-       manager ? (e.periodOverride ?? null) : null, !!e.needsDetails, held]);
+    const open = await inTransaction(async (tx) => {
+      // Check again under a lock, in case the start is being cancelled at this moment.
+      const { rows } = await tx.query("select 1 from game where id = $1 and stage <> 'scheduled' for key share", [game.id]);
+      if (!rows.length) return false;
+      await tx.query(
+        `insert into game_event (id, game_id, team_id, type, side, strength, players, details, occurred_at, recorded_by,
+           period_override, needs_details, held)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) on conflict (id) do nothing`,
+        [e.id, game.id, game.team_id, e.type, e.side, e.type === "goal" ? (e.strength ?? "full") : null,
+         JSON.stringify(e.players), e.details, new Date(occurred), ctx.user.id,
+         manager ? (e.periodOverride ?? null) : null, !!e.needsDetails, held]);
+      return true;
+    });
+    if (!open) return reject("Tracking hasn't started for this game.");
     if (held) return { status: "held", reason: "The game is locked. An Owner or Admin needs to accept this." };
     await log("add", { type: e.type, side: e.side });
     return { status: "ok" };

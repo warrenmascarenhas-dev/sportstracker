@@ -21,6 +21,8 @@ Owner, Admin and Coach. **Start tracking** becomes available on game day, in the
 - **Starting goalie:** required to start.
 - **Trackers** (Owner and Admin only): one person each for goals, shots and faceoffs. One person can do all three.
 
+**Started by accident:** Owner and Admin see **Cancel start** on the game page until a goal, shot, faceoff or penalty is recorded. It puts the game back to Scheduled, keeps the lineup and trackers, and is listed in the change history. If something was recorded by mistake, undo it first.
+
 Lines can be changed during the game. The change applies to later goals only.
 
 ## 2. Game page (all members)

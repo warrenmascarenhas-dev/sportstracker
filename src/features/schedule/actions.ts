@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { fail, field, requireTeam, teamContext } from "@/lib/context";
-import { isUuid, one, q } from "@/lib/db";
+import { inTransaction, isUuid, one, q } from "@/lib/db";
 import { can } from "@/lib/permissions";
 import { dayKey, timeKey, zonedToUtc } from "@/lib/time";
 import { fetchCalendar, parseIcs, type ImportedEvent } from "./ical";
@@ -49,7 +49,12 @@ export async function saveEvent(teamId: string, eventId: string | null, form: Fo
     if (game) await q("update game set opponent_id = $2, home_away = $3 where id = $1", [game.id, oppId, homeAway]);
     else await q("insert into game (event_id, team_id, opponent_id, home_away) values ($1,$2,$3,$4)", [id, teamId, oppId, homeAway]);
   } else if (game?.stage === "scheduled") {
-    await q("delete from game where id = $1", [game.id]);
+    await inTransaction(async (tx) => {
+      // A cancelled start leaves undone entries and a line in the change history.
+      await tx.query("delete from game_event where game_id = $1", [game.id]);
+      await tx.query("update change_log set game_id = null where game_id = $1", [game.id]);
+      await tx.query("delete from game where id = $1", [game.id]);
+    });
   }
   revalidatePath(`/t/${teamId}`, "layout");
   redirect(`/t/${teamId}/events/${id}?message=Saved.`);

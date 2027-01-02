@@ -26,6 +26,7 @@ Roles are given per team. The Owner role applies to every team the client owns.
 | **Games** | | | | | | |
 | Follow live game, view previous games | Y | Y | Y | Y | Y | Y |
 | Set lineup and start tracking | Y | Y | Y | – | – | – |
+| Cancel a start made by accident | Y | Y | – | – | – | – |
 | Assign trackers | Y | Y | – | – | – | – |
 | Record goals, shots, faceoffs | Y | Y | – | If assigned | – | – |
 | View advanced dashboard and line stats | Y | Y | Y | – | – | – |
