@@ -40,12 +40,24 @@ async function openLocal(): Promise<Db> {
   return db;
 }
 
+/**
+ * Supabase's session pooler (port 5432) allows 15 connections in total, which a few copies of the app on Vercel
+ * use up. Its transaction pooler (port 6543) has the same address and shares them between many more.
+ * Each query or transaction may then run on a different connection, so never rely on anything that outlives one:
+ * `set`, `listen`, temporary tables, session locks or named prepared statements.
+ */
+export function serverAddress(url: string): URL {
+  const address = new URL(url);
+  // pg lets settings in the address override the ones in openServer, so drop them.
+  address.searchParams.delete("sslmode");
+  if (address.hostname.endsWith(".pooler.supabase.com") && ["", "5432"].includes(address.port)) address.port = "6543";
+  return address;
+}
+
 /** The shared database. Sample data is never added to it. */
 async function openServer(url: string): Promise<Db> {
-  const address = new URL(url);
+  const address = serverAddress(url);
   const local = ["localhost", "127.0.0.1"].includes(address.hostname);
-  // pg lets settings in the address override the ones below, so drop them.
-  address.searchParams.delete("sslmode");
   const certificate = process.env.DATABASE_CA_CERT ?? path.join(process.cwd(), "certs", "prod-ca-2021.crt");
   if (!local && !fs.existsSync(certificate))
     throw new Error(`Database certificate not found at ${certificate}. Download it from Supabase (Database Settings, SSL Configuration).`);

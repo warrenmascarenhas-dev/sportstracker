@@ -46,6 +46,9 @@ One Supabase project holds the data for both this computer and, later, productio
 npm run db:check
 ```
 
+The app changes that address to the **Transaction pooler** (port 6543) by itself, because the Session pooler allows only
+15 connections in total. The commands in `scripts/` use the address as it is.
+
 The tables are created the first time the app starts. No sample data is added, so make yourself a sign-up code
 (below), open http://localhost:3000/sign-up and create a team. Data already in `.data/` is not copied.
 

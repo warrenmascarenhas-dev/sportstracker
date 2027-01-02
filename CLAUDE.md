@@ -92,6 +92,8 @@ Import from `src/` with `@/`.
 - `DATABASE_URL` in `.env.local` points at Supabase. That one database is shared by local work and
   production: don't add test data to it, and ask before deleting or changing existing data or columns.
 - Without `DATABASE_URL`, the app uses PGlite in `.data/` with sample data. Tests always use PGlite in memory.
+- The app connects through Supabase's transaction pooler (`serverAddress` in `src/lib/db.ts`), so nothing may outlive
+  one query or transaction on a connection: no `set`, `listen`, temporary tables or session locks.
 - SQL must work on both. Pass arrays bound for `jsonb` columns through `JSON.stringify`.
 - Row level security is switched on for every table, with no policies. The app connects as the owner.
 - The schema is one SQL string in `src/lib/schema.ts`, run on every start. There are no migration files, so

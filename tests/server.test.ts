@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadAccess, type TeamContext } from "@/lib/context";
-import { getDb, one, q } from "@/lib/db";
+import { getDb, one, q, serverAddress } from "@/lib/db";
 import { applyOps, gameState, loadEvents, loadGame, rosterPlayers } from "@/features/games/server";
 import { applyImport } from "@/features/schedule/server";
 import { classify, isPublicAddress, parseIcs } from "@/features/schedule/ical";
@@ -27,6 +27,16 @@ beforeAll(async () => {
 
 const add = (type: string, extra: object = {}) => ({
   op: "add", event: { id: randomUUID(), type, side: type === "shot" || type === "goal" ? "us" : null, strength: null, players: [], details: {}, occurredAt: Date.now(), recordedBy: "", ...extra },
+});
+
+describe("the shared database's address", () => {
+  it("uses Supabase's transaction pooler and leaves other addresses alone", () => {
+    const pooler = serverAddress("postgresql://app.ref:p%23w@aws-0-x.pooler.supabase.com:5432/postgres?sslmode=require");
+    expect(pooler.toString()).toBe("postgresql://app.ref:p%23w@aws-0-x.pooler.supabase.com:6543/postgres");
+    expect(serverAddress("postgresql://a:b@aws-0-x.pooler.supabase.com/postgres").port).toBe("6543");
+    expect(serverAddress("postgresql://a:b@localhost:5432/app").port).toBe("5432");
+    expect(serverAddress("postgresql://a:b@db.ref.supabase.co:5432/postgres").port).toBe("5432");
+  });
 });
 
 describe("recording a game", () => {
