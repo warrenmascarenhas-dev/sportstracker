@@ -24,6 +24,7 @@ import { arrangeForwards } from "@/features/games/forwards";
 import { gameRosterRows, rosterRows } from "@/features/roster/server";
 import { loadGame } from "@/features/games/server";
 import { seasonTotals } from "@/features/stats";
+import { menuTeam, openTeams } from "@/features/teams/server";
 import { loadAccess } from "@/lib/context";
 
 const form = (values: Record<string, string | string[]>) => {
@@ -69,6 +70,38 @@ describe("parents and players limited to their own stats", () => {
     await become("admin@demo.test");
     await run(teams.saveVisibility(team, form({ scope: "team", goals: "on", number: "on" })));
     expect((await context("parent@demo.test")).ownStatsOnly).toBe(false);
+  });
+});
+
+describe("switching between teams", () => {
+  it("lists only teams the person can open", async () => {
+    await become("parent@demo.test");
+    const names = async () => (await openTeams(state.user.id)).map((t) => t.name);
+    const mine = (await names())[0];
+    expect(await names()).toEqual([mine]);
+    expect((await menuTeam(state.user))!.team.id).toBe(team);
+
+    const client = (await one<any>("insert into client (name) values ('Other club') returning id"))!.id;
+    const add = async (name: string, status: string | null, archived = false) => {
+      const id = (await one<any>("insert into team (client_id, name, sport, time_zone, archived_at) values ($1,$2,'hockey','America/Toronto',$3) returning id", [client, name, archived ? new Date() : null]))!.id;
+      if (status) await q("insert into membership (team_id, user_id, roles, status) values ($1,$2,'{coach}',$3)", [id, state.user.id, status]);
+      return id;
+    };
+    await add("Aces", "active");
+    await add("Waiting", "pending");
+    await add("Left", "removed");
+    await add("Archived", "active", true);
+    const stranger = await add("Strangers", null);
+    expect(await names()).toEqual(["Aces", mine]);
+    expect(await menuTeam(state.user, stranger)).toBeNull();
+
+    await q("insert into client_owner values ($1,$2)", [client, state.user.id]);
+    expect(await names()).toEqual(["Aces", "Left", mine, "Strangers", "Waiting"]);
+
+    await q("delete from client_owner where client_id = $1", [client]);
+    await q("delete from membership where team_id in (select id from team where client_id = $1)", [client]);
+    await q("delete from team where client_id = $1", [client]);
+    await q("delete from client where id = $1", [client]);
   });
 });
 

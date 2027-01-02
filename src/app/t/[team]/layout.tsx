@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { LiveLink, TeamNav } from "@/components/TeamNav";
+import { TeamSwitcher } from "@/components/TeamSwitcher";
 import { BrandLogo } from "@/components/ui";
+import { openTeams } from "@/features/teams/server";
 import { LogoUpload, TeamLogo } from "@/features/teams/TeamLogo";
 import { teamContext } from "@/lib/context";
 import { one } from "@/lib/db";
@@ -9,8 +11,11 @@ import { can } from "@/lib/permissions";
 export default async function TeamLayout({ children, params }: { children: React.ReactNode; params: Promise<{ team: string }> }) {
   const { team } = await params;
   const ctx = await teamContext(team);
-  const live = await one<{ id: string; name: string }>(
-    "select g.id, o.name from game g join opponent o on o.id = g.opponent_id where g.team_id = $1 and g.stage = 'live' limit 1", [team]);
+  const [live, teams] = await Promise.all([
+    one<{ id: string; name: string }>(
+      "select g.id, o.name from game g join opponent o on o.id = g.opponent_id where g.team_id = $1 and g.stage = 'live' limit 1", [team]),
+    openTeams(ctx.user.id),
+  ]);
   const base = `/t/${team}`;
   const owner = ctx.roles.includes("owner");
   return (
@@ -24,7 +29,8 @@ export default async function TeamLayout({ children, params }: { children: React
                   {ctx.team.logo ? <TeamLogo teamId={team} version={ctx.team.logo} /> : <img src="/brand/sportnexiq-mark.svg" alt="" width={48} height={48} />}
                 </Link>
               )}
-              <Link href={owner ? "/home" : "/"} className="text-xl font-bold tracking-tight">{ctx.team.name}</Link>
+              {teams.length > 1 ? <TeamSwitcher current={team} teams={teams} allTeams={owner ? "/home" : "/"} />
+                : <Link href={owner ? "/home" : "/"} className="text-xl font-bold tracking-tight">{ctx.team.name}</Link>}
             </div>
             <Link className="text-right text-sm" href={`/settings?team=${team}`}>
               <span className="block font-semibold">{ctx.user.display_name}</span>

@@ -36,6 +36,8 @@ After signing in:
 - Someone on one team lands on that Team Page.
 - Someone on several teams, who is not an Owner, gets a simple team list.
 
+Someone who can open more than one team gets a drop-down on the team's name, to switch between them. It lists the teams they own or have been let into, but not archived teams or ones they're waiting to join. Switching from Roster, Calendar or Games opens the same page for the other team; from anywhere else it opens that team's Home. **All teams** goes back to Client Home or the team list.
+
 Inside a team, phones and tablets show a bar with **Home, Roster, Calendar, Games** that stays at the bottom, whichever way up they're held. Owners and Admins also get **Settings**. Computers show the same links as tabs in the header. **My settings** keeps the menu of the team it was opened from. Client Home, the team list and **Create a team** have no menu, because they aren't part of one team. While a game is live, a banner on every team page links to it.
 
 ## Changes from the flow diagram
