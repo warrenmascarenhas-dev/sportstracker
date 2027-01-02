@@ -50,7 +50,7 @@ Changing trackers mid-game doesn't discard work: the server accepts entries made
 
 Followers never receive who was on the ice, and receive plus/minus or faceoff results by player only when those stats are switched on for them, because plus/minus and faceoff % could be worked out from them.
 
-Both feeds are private and check membership. If a device misses messages, it reloads the full current state on reconnecting. If the live connection fails, it checks every 15 seconds instead.
+Both feeds are private and check membership. If a device misses messages, it reloads the full current state on reconnecting. The server ends each connection after four and a half minutes, before the host's five-minute limit, and the device reconnects by itself. If the live connection fails, it checks every 15 seconds instead.
 
 ## Tests that must pass
 

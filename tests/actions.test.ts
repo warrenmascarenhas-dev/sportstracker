@@ -15,6 +15,7 @@ vi.mock("@/lib/auth", () => ({
 
 import { getDb, one, q } from "@/lib/db";
 import { seed } from "@/server/seed";
+import { GET as getStream } from "@/app/api/games/[game]/stream/route";
 import { GET as getLogo } from "@/app/api/teams/[team]/logo/route";
 import * as teams from "@/features/teams/actions";
 import { emailColumns, emailsIn, matchColumns, playersIn, rowProblem } from "@/features/roster/sheet";
@@ -22,6 +23,7 @@ import * as roster from "@/features/roster/actions";
 import * as schedule from "@/features/schedule/actions";
 import * as games from "@/features/games/actions";
 import { arrangeForwards } from "@/features/games/forwards";
+import { publish } from "@/features/games/live";
 import { gameRosterRows, rosterRows } from "@/features/roster/server";
 import { applyOps, loadEvents, loadGame } from "@/features/games/server";
 import { seasonTotals } from "@/features/stats";
@@ -275,6 +277,26 @@ describe("roster, schedule and attendance", () => {
 });
 
 describe("running a game", () => {
+  it("ends a live connection before the host's five-minute limit", async () => {
+    await become("coach@demo.test");
+    const game = (await one("select id from game where team_id = $1 limit 1", [team]))!.id;
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+    try {
+      const res = await getStream(new Request("http://localhost/"), { params: Promise.resolve({ game }) });
+      let ended = false;
+      const text = res.text().then((t) => { ended = true; return t; });
+      await vi.advanceTimersByTimeAsync(240_000);
+      expect(ended).toBe(false);
+      publish(game);
+      await vi.advanceTimersByTimeAsync(40_000);
+      expect(ended).toBe(true);
+      expect(await text).toContain("data: changed");
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps each forward under LW, C or RW", () => {
     const position: Record<string, string> = { c: "C", l: "LW", r: "RW", d: "D", c2: "C" };
     const arrange = (line: string[]) => arrangeForwards(line, (id) => position[id]);
