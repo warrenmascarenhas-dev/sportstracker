@@ -9,7 +9,7 @@ export const playerRow = z.object({
   shoots: z.enum(["L", "R"]).nullable(),
 });
 
-export const statRows = z.array(z.object({
-  player_id: z.uuid(),
-  stats: z.partialRecord(z.enum(STORED), z.number()).refine((s) => Object.keys(s).length > 0 && !statProblem(s as ImportedStats)),
-})).min(1).max(200);
+const stats = z.partialRecord(z.enum(STORED), z.number()).refine((s) => Object.keys(s).length > 0 && !statProblem(s as ImportedStats));
+export const statRows = z.array(z.object({ player_id: z.uuid(), stats })).min(1).max(200);
+/** A row of the roster import, which may bring stats too. */
+export const importRow = playerRow.extend({ stats: stats.optional() });

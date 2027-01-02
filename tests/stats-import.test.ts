@@ -14,9 +14,9 @@ vi.mock("@/lib/auth", () => ({
 
 import { getDb, one, q } from "@/lib/db";
 import { seed } from "@/server/seed";
-import { importStats, removeImportedStats } from "@/features/roster/actions";
+import { importPlayers, importStats, removeImportedStats } from "@/features/roster/actions";
 import { rosterRows, statsImportInfo } from "@/features/roster/server";
-import { leftOut, matchStatColumns, readStats, statProblem, type StatPlayer } from "@/features/roster/statSheet";
+import { leftOut, matchStatColumns, readStats, shownStats, statProblem, type StatPlayer } from "@/features/roster/statSheet";
 import { seasonTotals } from "@/features/stats";
 import { loadAccess } from "@/lib/context";
 
@@ -33,7 +33,7 @@ describe("reading a stats file", () => {
     const header = ["#", "Player", "GP", "G", "A", "PTS", "+/-", "FOW", "FOL", "SA", "GA", "SV%"];
     expect(matchStatColumns(header)).toEqual({
       name: 1, first_name: -1, last_name: -1, jersey_number: 0, games: 2, goals: 3, assists: 4, plusMinus: 6, plus: -1, minus: -1,
-      fow: 7, fol: 8, shotsAgainst: 9, saves: -1, goalsAgainst: 10,
+      fow: 7, fol: 8, fot: -1, shotsAgainst: 9, saves: -1, goalsAgainst: 10,
     });
   });
 
@@ -54,6 +54,26 @@ describe("reading a stats file", () => {
     const half = [["Player", "GA", "FOW", "+"], ["Ben Reed", "2", "3", "4"]];
     expect(read(half)[0].stats).toEqual({});
     expect(leftOut(matchStatColumns(half[0]))).toHaveLength(3);
+  });
+
+  it("knows the many ways to write faceoffs, plus and minus", () => {
+    const key = (h: string) => Object.entries(matchStatColumns([h])).filter(([, i]) => i === 0).map(([k]) => k).join();
+    for (const h of ["FOW", "FO W", "FO Won", "F/O Wins", "Faceoffs Won", "Face Offs Won", "Face-off wins", "Draws won", "Won faceoffs"]) expect(key(h), h).toBe("fow");
+    for (const h of ["FOL", "FO L", "FO Lost", "F/O Losses", "Faceoffs Lost", "Face Off Losses", "Draws lost"]) expect(key(h), h).toBe("fol");
+    for (const h of ["FO", "FOT", "FO Taken", "Faceoffs", "Face-offs total", "Total faceoffs", "Faceoff attempts"]) expect(key(h), h).toBe("fot");
+    for (const h of ["+", "Plus", "Plus (+)", "(+)"]) expect(key(h), h).toBe("plus");
+    for (const h of ["-", "−", "Minus", "Minus (-)", "(-)"]) expect(key(h), h).toBe("minus");
+    for (const h of ["+/-", "+ / −", "Plus/Minus", "Plus Minus"]) expect(key(h), h).toBe("plusMinus");
+    for (const h of ["FO%", "Faceoff %", "Draws", "L", "W", "T", "Position", "Goals For"]) expect(key(h), h).toBe("");
+  });
+
+  it("works out faceoffs from any two of won, lost and taken, and explains a lone percentage", () => {
+    expect(read([["Player", "FO", "FO Won"], ["Ava Stone", "10", "6"]])[0].stats).toEqual({ fow: 6, fol: 4 });
+    expect(read([["Player", "FO", "FO Lost"], ["Ava Stone", "10", "6"]])[0].stats).toEqual({ fow: 4, fol: 6 });
+    expect(statProblem(read([["Player", "FO", "FO Won"], ["Ava Stone", "5", "6"]])[0].stats)).toContain("don't add up");
+    const percent = ["Player", "G", "FO%"];
+    expect(shownStats(matchStatColumns(percent)).map(([k]) => k)).toEqual(["goals"]);
+    expect(leftOut(matchStatColumns(percent), percent).join()).toContain("can't be imported by itself");
   });
 
   it("prefers separate plus and minus over one number", () => {
@@ -92,6 +112,20 @@ describe("saving imported stats", () => {
     const row = (await rowsFor("owner@demo.test")).find((r) => r.id === skater)!;
     expect(row.values).toMatchObject({ goals: after.goals, points: after.goals + after.assists, plusMinus: before.plus - before.minus - 3 });
     expect((await one("select count(*)::int as n from change_log where action = 'stats.import'"))!.n).toBe(2);
+  });
+
+  it("can come with the roster upload, for new and existing players", async () => {
+    const existing = (await one("select p.first_name, p.last_name, r.jersey_number, r.position, p.shoots from player p join roster_entry r on r.player_id = p.id where p.id = $1", [skater]))! as any;
+    const stats = { plus: 7, minus: 3, extraPlusMinus: 0, fow: 12, fol: 8 };
+    const added = { first_name: "Brand", last_name: "New", jersey_number: null, position: "C" as const, shoots: null };
+    expect(await importPlayers(team, [{ ...existing, stats }, { ...added, stats }, { ...added, first_name: "No", last_name: "Stats" }])).toEqual({ saved: 3, stats: 2, errors: [] });
+    const row = (await rowsFor("owner@demo.test")).find((r) => r.name === "Brand New")!;
+    expect(row.values).toMatchObject({ plus: 7, minus: 3, plusMinus: 4, faceoffPct: "60%" });
+    expect((await q("select stats from imported_stats")).map((r) => r.stats)).toEqual([stats, stats]);
+
+    expect((await importPlayers(team, [{ ...added, stats: { fow: -1, fol: 2 } }])).saved).toBe(0);
+    await become("coach@demo.test");
+    await expect(importPlayers(team, [{ ...added, stats }])).rejects.toMatchObject({ url: expect.stringContaining("error") });
   });
 
   it("keeps earlier stats the new file doesn't have", async () => {

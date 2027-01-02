@@ -16,6 +16,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
   const ctx = await teamContext(team);
   const [rows, imported] = await Promise.all([rosterRows(ctx), importedPlayers(ctx.season.id)]);
   const edit = can(ctx.roles, "roster.edit");
+  const info = edit ? await statsImportInfo(ctx.season.id) : undefined;
   return (
     <>
       <div className="flex items-center justify-between">
@@ -26,7 +27,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
       <Flash error={search.error} message={search.message} />
       {ctx.ownStatsOnly && <OwnStatsNote linked={ctx.playerIds.length > 0} />}
       <RosterTable rows={rows} columns={[...ctx.visible]} base={`/t/${team}`} />
-      {edit && (
+      {info && (
         <>
           <details className="card">
             <summary className="cursor-pointer font-medium">Add a player</summary>
@@ -35,8 +36,8 @@ export default async function Roster({ params, searchParams }: { params: Promise
               <button className="btn btn-primary w-full">Add player</button>
             </form>
           </details>
-          <RosterImport teamId={team} existing={(await rosterPlayers(ctx.season.id)).map((p) => p.name.toLowerCase())} />
-          <StatsImport teamId={team} season={ctx.season.name} imported={imported.length} {...await statsImportInfo(ctx.season.id)} />
+          <RosterImport teamId={team} existing={(await rosterPlayers(ctx.season.id)).map((p) => p.name.toLowerCase())} trackedGames={info.trackedGames} />
+          <StatsImport teamId={team} season={ctx.season.name} imported={imported.length} {...info} />
         </>
       )}
     </>

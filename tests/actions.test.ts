@@ -250,7 +250,7 @@ describe("roster, schedule and attendance", () => {
     await become("owner@demo.test");
     expect(await run(roster.addPlayer(team, form({ first_name: "New", last_name: "Kid", jersey_number: "9", position: "C", shoots: "" })))).toContain("already taken");
     const r = await roster.importPlayers(team, [{ first_name: "New", last_name: "Kid", jersey_number: 55, position: "D", shoots: "L" }]);
-    expect(r).toEqual({ saved: 1, errors: [] });
+    expect(r).toEqual({ saved: 1, stats: 0, errors: [] });
   });
 
   it("creates a game event, then lets a parent answer only for their child", async () => {

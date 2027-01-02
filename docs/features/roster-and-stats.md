@@ -83,12 +83,14 @@ Forward lines and D pairs are shown in separate tables with goals for, goals aga
 
 Every import ends on a review screen. Nothing is saved until the user confirms. The screen highlights missing fields, duplicate numbers and likely matches with existing players, so re-importing updates players instead of duplicating them.
 
+If the file also has stats columns, the same upload can save them. It works like the [stats import](#stats-import-owner-and-admin), with its own tick box. A row whose stats can't be used still saves the player.
+
 ## Stats import (Owner and Admin)
 
 For a team that starts using the app mid-season. A CSV or Excel file gives each player's season totals so far, and they're added to what is tracked here.
 
-- **Columns:** games played, goals, assists, plus, minus, plus/minus, faceoffs won and lost, shots against, saves, goals against. Points and percentages are always calculated, never imported.
-- **Pairs:** plus with minus, faceoffs won with lost, and goals against with shots against or saves. Half a pair is left out, because it would make a wrong total or percentage.
+- **Columns:** games played, goals, assists, plus, minus, plus/minus, faceoffs won, lost and taken, shots against, saves, goals against. Points and percentages are always calculated, never imported.
+- **Pairs:** plus with minus, two of faceoffs won, lost and taken, and goals against with shots against or saves. Half a pair is left out, because it would make a wrong total or percentage.
 - **One Plus/Minus number** changes that total only, not the separate Plus and Minus columns.
 - **Players** must already be on the season's roster. Rows are matched by name, and by number if the row has no name or two players share one. Anything uncertain is skipped until the user picks a player.
 - **Empty cells** count as 0. A row with anything but whole numbers is skipped.

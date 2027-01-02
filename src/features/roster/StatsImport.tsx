@@ -3,12 +3,8 @@
 import { useState } from "react";
 import { importStats, removeImportedStats } from "./actions";
 import { readTable } from "./sheet";
-import { leftOut, matchStatColumns, readStats, ROW_FIELDS, STAT_FIELDS, statProblem, type ImportedStats, type StatColumns, type StatPlayer } from "./statSheet";
-
-const SHOWN: [key: keyof ImportedStats, label: string][] = [
-  ["games", "GP"], ["goals", "G"], ["assists", "A"], ["plus", "+"], ["minus", "−"], ["extraPlusMinus", "+/−"],
-  ["fow", "FO won"], ["fol", "FO lost"], ["shotsAgainst", "SA"], ["goalsAgainst", "GA"],
-];
+import { TrackedGamesNote } from "./TrackedGamesNote";
+import { leftOut, matchStatColumns, readStats, ROW_FIELDS, shownStats, STAT_FIELDS, statProblem, usesOneNumber, type StatColumns, type StatPlayer } from "./statSheet";
 
 export function StatsImport({ teamId, season, players, trackedGames, imported }: {
   teamId: string; season: string; players: StatPlayer[]; trackedGames: number; imported: number;
@@ -36,9 +32,7 @@ export function StatsImport({ teamId, season, players, trackedGames, imported }:
   const rows = readStats(table, columns, players).map((r, i) => ({ ...r, playerId: picked[i] ?? r.playerId }));
   const problem = (r: (typeof rows)[number]) =>
     !r.playerId ? "" : rows.filter((x) => x.playerId === r.playerId).length > 1 ? "Player chosen twice" : statProblem(r.stats);
-  const usesExtra = !(columns.plus >= 0 && columns.minus >= 0) && columns.plusMinus >= 0;
-  const shown = SHOWN.filter(([key]) => rows[0] && key in rows[0].stats &&
-    (key === "extraPlusMinus" ? usesExtra : key === "plus" || key === "minus" ? !usesExtra : true));
+  const shown = shownStats(columns);
   const ready = shown.length ? rows.filter((r) => r.playerId && !problem(r)) : [];
 
   async function run(action: () => Promise<{ message: string; done: boolean }>) {
@@ -60,12 +54,7 @@ export function StatsImport({ teamId, season, players, trackedGames, imported }:
         <p className="muted">
           For stats from before you tracked games here. They&apos;re added to the {season} totals of players already on the roster.
         </p>
-        {trackedGames > 0 && (
-          <p className="notice">
-            {trackedGames === 1 ? "1 game is" : `${trackedGames} games are`} already counted from live tracking this season. Leave {trackedGames === 1 ? "it" : "them"} out
-            of the file, or those stats count twice.
-          </p>
-        )}
+        <TrackedGamesNote games={trackedGames} />
         <input type="file" accept=".csv,.xlsx" aria-label="Stats file" onChange={(e) => e.target.files?.[0] && load(e.target.files[0])} />
         {result && <p className="notice" role="status">{result}</p>}
         {table.length > 0 && (
@@ -81,8 +70,8 @@ export function StatsImport({ teamId, season, players, trackedGames, imported }:
               ))}
             </div>
             <p className="muted">
-              Points and percentages are worked out from these numbers. {leftOut(columns).join(" ")}
-              {usesExtra && " A single Plus/Minus number changes that total only, not the separate Plus and Minus."}
+              Points and percentages are worked out from these numbers. {leftOut(columns, table[0]).join(" ")}
+              {usesOneNumber(columns) && " A single Plus/Minus number changes that total only, not the separate Plus and Minus."}
             </p>
             <div className="overflow-x-auto">
               <table className="table">
