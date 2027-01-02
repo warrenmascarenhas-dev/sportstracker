@@ -67,6 +67,7 @@ Jersey numbers are unique among active entries in a season.
 | `game_event_player` | game_event, player, role: scorer / assist_1 / assist_2 / on_ice / faceoff / penalized |
 | `game_note` | game, author, body, edited_at |
 | `player_game_stats` | game, player, all calculated stats |
+| `imported_stats` | season, player, stats, imported_by, imported_at. Season totals from a file, added to tracked totals |
 | `change_log` | team, game, user, action, reason, before, after |
 
 ### `game_event`

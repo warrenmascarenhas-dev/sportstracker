@@ -16,6 +16,7 @@ Roles are given per team. The Owner role applies to every team the client owns.
 | View roster | Y | Y | Y | Y | Y | Y |
 | See every stat, whatever the visibility settings | Y | Y | Y | – | – | – |
 | Add, edit, import or remove players | Y | Y | – | – | – | – |
+| Import or remove season stats | Y | Y | – | – | – | – |
 | Edit a player profile (photo, preferred name) | Y | Y | – | – | Own | Own |
 | **Schedule and attendance** | | | | | | |
 | View calendar and attendance | Y | Y | Y | Y | Y | Y |

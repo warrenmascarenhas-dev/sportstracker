@@ -240,6 +240,15 @@ create table if not exists player_game_stats (
   stats jsonb not null,
   primary key (game_id, player_id)
 );
+-- Season totals brought in from a spreadsheet, added to what was tracked here.
+create table if not exists imported_stats (
+  season_id uuid not null references season,
+  player_id uuid not null references player,
+  stats jsonb not null,
+  imported_by uuid not null references users,
+  imported_at timestamptz not null default now(),
+  primary key (season_id, player_id)
+);
 create table if not exists change_log (
   id uuid primary key default gen_random_uuid(),
   team_id uuid not null references team,

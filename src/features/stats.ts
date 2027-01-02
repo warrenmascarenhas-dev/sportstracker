@@ -3,17 +3,23 @@ import { q } from "@/lib/db";
 import { computeGame, emptySkater, gameResult, type Result, type Skater, type UnitStat, type Strength } from "@/sports/hockey/stats";
 import { GAME_SELECT, goalieSet, loadEvents, rosterPlayers, type Game } from "./games/server";
 
-export interface SeasonLine extends Skater { games: number; shotsAgainst: number; goalsAgainst: number }
+/** `extraPlusMinus` comes from an import that gave one plus/minus number, without its plus and minus. */
+export interface SeasonLine extends Skater { games: number; shotsAgainst: number; goalsAgainst: number; extraPlusMinus: number }
 
+export const emptyLine = (): SeasonLine => ({ ...emptySkater(), games: 0, shotsAgainst: 0, goalsAgainst: 0, extraPlusMinus: 0 });
+
+
+/** Locked games, plus any stats imported for the season. */
 export async function seasonTotals(seasonId: string): Promise<Record<string, SeasonLine>> {
-  const rows = await q<{ player_id: string; stats: Partial<SeasonLine> }>(
-    `select s.player_id, s.stats from player_game_stats s
+  const rows = await q<{ player_id: string; stats: Partial<SeasonLine>; imported: boolean }>(
+    `select s.player_id, s.stats, false as imported from player_game_stats s
      join game g on g.id = s.game_id join event e on e.id = g.event_id
-     where g.stage = 'locked' and e.season_id = $1`, [seasonId]);
+     where g.stage = 'locked' and e.season_id = $1
+     union all select player_id, stats, true from imported_stats where season_id = $1`, [seasonId]);
   const out: Record<string, SeasonLine> = {};
-  for (const { player_id, stats } of rows) {
-    const t = (out[player_id] ??= { ...emptySkater(), games: 0, shotsAgainst: 0, goalsAgainst: 0 });
-    t.games++;
+  for (const { player_id, stats, imported } of rows) {
+    const t = (out[player_id] ??= emptyLine());
+    t.games += imported ? Number(stats.games ?? 0) : 1;
     for (const k of Object.keys(t) as (keyof SeasonLine)[]) if (k !== "games") t[k] += Number(stats[k] ?? 0);
   }
   return out;

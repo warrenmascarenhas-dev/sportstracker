@@ -26,7 +26,7 @@ Selecting a finished game (from Games, recent results, a player's game list or g
 
 ## Stat formulas
 
-Season totals include **locked games only**. A live game shows its own running totals.
+Season totals include **locked games**, plus any [imported stats](#stats-import-owner-and-admin). A live game shows its own running totals.
 
 | Stat | Formula |
 |---|---|
@@ -35,7 +35,7 @@ Season totals include **locked games only**. A live game shows its own running t
 | Total Points | Goals + Assists |
 | Plus | Full-strength or shorthanded goals **for** while the player was on the ice |
 | Minus | Goals **against** while on the ice, unless our team was shorthanded |
-| Plus/Minus | Plus − Minus |
+| Plus/Minus | Plus − Minus, plus any imported single Plus/Minus number |
 | Faceoff % | Wins ÷ (Wins + Losses); draws ignored |
 | Attendance % | Events attended ÷ events counted |
 | Shots for / against | Shots entered + goals |
@@ -82,6 +82,21 @@ Forward lines and D pairs are shown in separate tables with goals for, goals aga
 | Web link | Fetch the page, then read it the same way | 5 |
 
 Every import ends on a review screen. Nothing is saved until the user confirms. The screen highlights missing fields, duplicate numbers and likely matches with existing players, so re-importing updates players instead of duplicating them.
+
+## Stats import (Owner and Admin)
+
+For a team that starts using the app mid-season. A CSV or Excel file gives each player's season totals so far, and they're added to what is tracked here.
+
+- **Columns:** games played, goals, assists, plus, minus, plus/minus, faceoffs won and lost, shots against, saves, goals against. Points and percentages are always calculated, never imported.
+- **Pairs:** plus with minus, faceoffs won with lost, and goals against with shots against or saves. Half a pair is left out, because it would make a wrong total or percentage.
+- **One Plus/Minus number** changes that total only, not the separate Plus and Minus columns.
+- **Players** must already be on the season's roster. Rows are matched by name, and by number if the row has no name or two players share one. Anything uncertain is skipped until the user picks a player.
+- **Empty cells** count as 0. A row with anything but whole numbers is skipped.
+- **Importing again** replaces the stats that are in the new file and keeps the others. It never adds the same file twice.
+- **Double counting:** the file must leave out games tracked in the app. The screen says how many are already counted.
+- **Removing** takes out all imported stats for the season. Tracked games aren't changed.
+- Imported stats are totals only. They don't appear in the game list, single-game view, line stats, team record or attendance.
+- They follow the same visibility rules as tracked stats. Imports and removals are written to the change log.
 
 ## Acceptance checks
 

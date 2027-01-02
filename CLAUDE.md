@@ -57,7 +57,8 @@ Import from `src/` with `@/`.
 
 **Stats**
 - A game is a list of rows in `game_event`. Totals are calculated from them. `player_game_stats` is a
-  recalculated copy, never typed in.
+  recalculated copy, never typed in. Season totals from a file are kept apart in `imported_stats` and added by
+  `seasonTotals`.
 - Formulas go in `src/sports/hockey/stats.ts`, with no database or screen code, so the device and server agree.
 - Undo marks an event as voided; it does not delete it. Corrections to a locked game need a reason and are
   written to `change_log`.

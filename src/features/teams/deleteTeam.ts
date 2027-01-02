@@ -12,6 +12,7 @@ const DELETES: [table: string, where: string][] = [
   ["opponent", "team_id = $1"],
   ["calendar_source", "team_id = $1"],
   ["membership", "team_id = $1"],
+  ["imported_stats", "season_id in (select id from season where team_id = $1)"],
   ["roster_entry", "season_id in (select id from season where team_id = $1)"],
   ["invite", "team_id = $1"],
   ["stat_visibility", "team_id = $1"],

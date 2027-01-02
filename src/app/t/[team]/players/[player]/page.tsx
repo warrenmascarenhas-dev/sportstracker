@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Flash, OwnStatsNote, type Search } from "@/components/ui";
 import { savePlayer } from "@/features/roster/actions";
 import { PlayerFields } from "@/features/roster/PlayerFields";
-import { rosterRows } from "@/features/roster/server";
+import { importedPlayers, rosterRows } from "@/features/roster/server";
 import { teamContext } from "@/lib/context";
 import { one, q } from "@/lib/db";
 import { can, seesStatsOf, STATS } from "@/lib/permissions";
@@ -25,6 +25,7 @@ export default async function Player({ params, searchParams }: { params: Promise
     `select g.id, o.name as opponent, e.starts_at, s.stats from player_game_stats s join game g on g.id = s.game_id
      join event e on e.id = g.event_id join opponent o on o.id = g.opponent_id
      where s.player_id = $1 and g.stage = 'locked' and e.season_id = $2 order by e.starts_at desc`, [player, ctx.season.id]);
+  const imported = seen && (await importedPlayers(ctx.season.id)).includes(player);
   const v = ctx.visible;
   return (
     <>
@@ -36,6 +37,7 @@ export default async function Player({ params, searchParams }: { params: Promise
           <div key={s.key}><dt className="muted">{s.label}</dt><dd className="text-2xl font-bold tabular-nums">{row.values[s.key]}</dd></div>
         ))}
       </dl>
+      {imported && <p className="muted">Totals include imported stats, which aren't in the game list.</p>}
       {games.length > 0 && (
         <div className="card overflow-x-auto">
           <table className="table">
